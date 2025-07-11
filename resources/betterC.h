@@ -1,0 +1,501 @@
+#ifndef _BETTER_C_H
+#define _BETTER_C_H
+
+// @Note you'll likely want these three
+#ifdef BETTER_C_ALL
+#  define BETTER_C_IMPLEMENTATION
+#  define BETTER_C_TYPES
+#  define BETTER_C_ASSERT
+#endif
+
+// :includes
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
+#include <errno.h>
+#ifdef _WIN32
+#  define  WIN32_LEAN_AND_MEAN
+#  define  _WINUSER_
+#  define  _WINGDI_
+#  define  _IMM_
+#  define  _WINCON_
+#  include <windows.h>
+#  include <direct.h>
+#  define  MKDIR(p) _mkdir(p)
+#  define  CHDIR _chdir
+#else
+#  include <unistd.h>
+#  include <sys/wait.h>
+#  include <sys/stat.h>
+#  include <sys/random.h>
+#  ifndef BETTER_C_ASSERT
+#    include <assert.h>
+#  endif
+#  define MKDIR(p) mkdir(p, 0777)
+#  define CHDIR chdir
+#endif // WIN32 | UNIX
+
+// :types
+#ifdef BETTER_C_TYPES
+#ifndef _STDBOOL_H
+#define _STDBOOL_H
+#  define bool _Bool
+#  define true 1
+#  define false 0
+#endif // _STDBOOL_H
+typedef long int i64;
+typedef int i32;
+typedef short i16;
+typedef char i8;
+typedef bool i1;
+typedef long double f128;
+typedef double f64;
+typedef float f32;
+typedef unsigned long int u64;
+typedef unsigned int u32;
+typedef unsigned short u16;
+typedef unsigned char u8;
+typedef unsigned long int uptr;
+#endif // BETTER_C_TYPES
+
+// @tuning
+#ifndef MAX_FMT_BUFFERS
+#  define MAX_FMT_BUFFERS 16
+#endif // MAX_FMT_BUFFERS
+#ifndef MAX_FMT_BUFFER
+#  define MAX_FMT_BUFFER 128
+#endif // MAX_FMT_BUFFERS
+
+// @macros
+#define BETTER_CTODO(...)                     \
+    do {                                      \
+      printf(__FILE__"::TODO::"__VA_ARGS__);\
+      printf("\n");                           \
+    } while (0)
+
+#define BETTER_CLOG(s, ...)                  \
+    do {                                     \
+      printf(__FILE__"::"s" => "__VA_ARGS__);\
+      printf("\n");                          \
+    } while (0)
+
+#define BETTER_CERROR(s, ...)                                                                                           \
+    do {                                                                                                                \
+      printf("====[ ERROR ]==================================================================================..." "\n");\
+      printf(__FILE__"::"s" => "__VA_ARGS__);                                                                           \
+      printf("\n");                                                                                                     \
+      printf("===============================================================================================..." "\n");\
+    } while (0)
+
+#define da_reserve(da, expected_capacity)                                         \
+    do {                                                                          \
+      if ((expected_capacity) > (da)->capacity)                                   \
+      {                                                                           \
+        if ((da)->capacity == 0)                                                  \
+        {                                                                         \
+          (da)->capacity = 256;                                                   \
+        }                                                                         \
+        while ((expected_capacity) > (da)->capacity)                              \
+        {                                                                         \
+          (da)->capacity *= 2;                                                    \
+        }                                                                         \
+        (da)->items = realloc((da)->items, (da)->capacity * sizeof(*(da)->items));\
+        assert((da)->items != NULL && "You ran out of RAM!");                     \
+      }                                                                           \
+    } while (0)
+
+#define da_append(da, item)               \
+    do {                                  \
+      da_reserve((da), (da)->count + 1);  \
+      (da)->items[(da)->count++] = (item);\
+    } while (0)
+
+// :macros
+#define asm(...) __asm__(__VA_ARGS__);
+
+#define str(s)           strnew(s)
+#define strs(...)        strsnew(__VA_ARGS__, NULL)
+#define fmt(s, ...)      strfmt(s, __VA_ARGS__)
+#define mkd(...)         mkdirs((char *[]){ __VA_ARGS__, NULL })
+#define cmd(...)         cmd_run((char *[]){ __VA_ARGS__, NULL })
+#define da_free(da)      free((da).items)
+#define free_string(da)  free((da).ptr)
+#define free_strings(da) free((da).items)
+#ifdef BETTER_C_ASSERT
+#  define assert(x) ((void)((x) || (__assert_fail(#x, __FILE__, __LINE__, __func__),0)))
+#endif
+
+// @structures
+typedef struct string {
+  char *ptr;
+  unsigned long long int length;
+} string;
+
+typedef struct strings {
+  string *items;
+  unsigned long long int count;
+  unsigned long long int capacity;
+} strings;
+
+// :string
+string   string_new(char *ptr);
+strings  strings_new(char *first, ...);
+char    *strfmt(char *text, ...);
+long int strslen(char *const s[]);
+char    *strnoext(const char *s);
+/////////////////////////////////////////////////////
+
+// :fs
+void          mkdir_check(char *dir);
+void          mkdirs(char **dirs);
+bool          changedir(char *dir);
+string        file_string(char *path);
+int           file_print(char *path);
+void          file_write(char *path, char *data);
+void          file_append(char *path, char *data);
+long long int file_size(char *path);
+/////////////////////////////////////////////////////
+
+// :nob.h
+int cmd_run(char *const cmd[]);
+/////////////////////////////////////////////////////
+
+// :misc
+void vnfree(unsigned char n, ...);
+
+#ifdef BETTER_C_ASSERT
+  void __assert_fail(const char *expr, const char *file, int line, const char *func);
+#endif
+
+// @Note I *think* Windows doesn't implement RDSEED for AMD CPUs, so i'm making this Unix only for now.
+// 
+// TODO: keygen for Windows
+#ifndef _WIN32
+int keygen(char *buffer, int size);
+#endif // _WIN32
+/////////////////////////////////////////////////////
+
+#ifdef BETTER_C_IMPLEMENTATION
+/////////////////////////////////////////////////////
+//
+// @string
+//
+
+string strnew(char *ptr)
+{
+  int len = strlen(ptr);
+  string s = (string){ .ptr = ptr, .length = len};
+  return s;
+}
+
+strings strsnew(char *first, ...)
+{
+  strings s = {0};
+  string temp = {0};
+
+  char *arg;
+
+  va_list args;
+  va_start(args, first);
+
+  temp.ptr = first;
+  temp.length = strlen(first);
+  da_append(&s, temp);
+
+  while ( (arg = va_arg(args, char*)) != NULL )
+  {
+    temp.ptr = arg;
+    temp.length = strlen(arg);
+    da_append(&s, temp);
+  }
+
+  va_end(args);
+
+  return s;
+}
+
+char *strfmt(char *text, ...) // from raylib
+{
+  static char buffers[MAX_FMT_BUFFERS][MAX_FMT_BUFFER] = { 0 };
+  static int index = 0;
+
+  char *current = buffers[index];
+  memset(current, 0, MAX_FMT_BUFFER);
+
+  va_list args;
+  va_start(args, text);
+  int bytes = vsnprintf(current, MAX_FMT_BUFFER, text, args);
+  va_end(args);
+
+  if (bytes >= MAX_FMT_BUFFER)
+  {
+#ifdef FMT_DEBUG
+    BETTER_CERROR("betterC", "MAX_FMT_BUFFER EXCEEDED\n");
+#endif
+    char *truncate = buffers[index] + MAX_FMT_BUFFER - 4;
+    sprintf(truncate, "...");
+  }
+
+  index += 1;
+  if (index >= MAX_FMT_BUFFERS)
+  {
+#ifdef FMT_DEBUG
+    BETTER_CERROR("betterC", "MAX_FMT_BUFFERS EXCEEDED\n");
+#endif
+    index = 0;
+  }
+
+  return current;
+}
+
+long int strslen(char *const s[])
+{
+  long int i = 0;
+  long int length = 0;
+  do {
+    length += strlen(s[i]) + 1;
+    ++i;
+  } while (s[i] != NULL);
+  return length;
+}
+
+char *strnoext(const char *s)
+{
+  if (s == NULL)
+    return NULL;
+
+  unsigned long int length = strlen(s);
+
+  char *strip = malloc(length * sizeof(char *));
+  memset(strip, 0, length);
+
+  for (unsigned long int i = 0; i < length; ++i)
+    if (s[length - i] == '.') memcpy(strip, s, length - i);
+
+  return strip;
+}
+
+/////////////////////////////////////////////////////
+//
+// @fs
+//
+
+void mkdir_check(char *dir)
+{
+  BETTER_CLOG("betterC", "Creating directory '%s'.", dir);
+  MKDIR(dir);
+
+  if (errno == EEXIST)
+    BETTER_CLOG("betterC", "Directory '%s' already exists, skipping...", dir);
+
+  return;
+}
+
+void mkdirs(char **dirs)
+{
+  for (int paths = 0; dirs[paths] != NULL; ++paths)
+  {
+    int len = strlen( dirs[paths] );
+    char buffer[len + 1];
+
+    memset(buffer, 0, len + 1);
+
+    for (int i = 0; dirs[paths][i] != '\0'; ++i)
+    {
+      if (dirs[paths][i - 1] == '/')
+      {
+        memcpy(buffer, dirs[paths], i);
+        if (strcmp(buffer, "./") != 0) mkdir_check(buffer);
+      }
+    }
+
+    memcpy(buffer, dirs[paths], len);
+    mkdir_check(buffer);
+  }
+  return;
+}
+
+bool changedir(char *dir)
+{
+  i32 rc = false;
+
+  rc = CHDIR(dir);
+
+  if (rc != 0)
+    BETTER_CERROR("betterC", "Failed to change directory");
+  else 
+    BETTER_CLOG("betterC", "Working directory: '%s'", dir);
+
+  return (rc == 0);
+}
+
+int file_print(char *path)
+{
+  FILE *f = fopen(path, "r");
+  if (f == NULL) return -1;
+  char c;
+
+  while ((c = fgetc(f)) != EOF) printf("%c", c);
+
+  fclose(f);
+  return 0;
+}
+
+void file_write(char *path, char *data)
+{
+  FILE *f = fopen(path, "w");
+  fprintf(f, "%s", data);
+  fclose(f);
+}
+
+void file_append(char *path, char *data)
+{
+  FILE *f = fopen(path, "a");
+  fprintf(f, "%s", data);
+  fclose(f);
+}
+
+string file_string(char *path)
+{
+  FILE *f;
+  unsigned long long int i = 0;
+  unsigned long long int size = 0;
+  string s = {0};
+  char c;
+
+  f = fopen(path, "r");
+  if (f == NULL) return (string){0};
+
+  size = file_size(path);
+  s.length = size;
+  s.ptr = (char *)malloc(sizeof(char *) * size + 4);
+
+  while( (c = fgetc(f)) != EOF )
+  {
+    s.ptr[i] = c;
+    ++i;
+  }
+
+  fclose(f);
+  return s;
+}
+
+long long int file_size(char *path)
+{
+  FILE *f = fopen(path, "r");
+  long long int size = 0;
+  fseek(f, 0, SEEK_END);
+
+  if ( ( size = ftell(f) ) < 1) return -1;
+
+  fclose(f);
+  return size;
+}
+
+/////////////////////////////////////////////////////
+//
+// @nob.h
+//
+
+int cmd_run(char *const cmd[])
+{
+  printf(__FILE__"::betterC => Exec ");
+  for (int i = 0; cmd[i] != NULL; ++i) printf("%s ", cmd[i]);
+  printf("\n");
+
+#ifdef _WIN32
+  STARTUPINFO siStartInfo;
+  ZeroMemory(&siStartInfo, sizeof(siStartInfo));
+  siStartInfo.cb = sizeof(STARTUPINFO);
+
+  siStartInfo.hStdError = NULL;
+  siStartInfo.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+  siStartInfo.hStdInput = NULL;
+  siStartInfo.dwFlags |= STARTF_USESTDHANDLES;
+
+  PROCESS_INFORMATION piProcInfo;
+  ZeroMemory(&piProcInfo, sizeof(PROCESS_INFORMATION));
+
+  // @Note string array to string
+  long int cmdsize = strslen(cmd) + 1;
+  char cmdstr[cmdsize];
+  memset(cmdstr, 0, cmdsize);
+  for (long int i = 0; cmd[i] != NULL; ++i)
+  {
+    strcat(cmdstr, cmd[i]);
+    strcat(cmdstr, " ");
+  }
+
+  // @Note spawn cmd process
+  BOOL bSuccess = CreateProcessA(NULL, cmdstr, NULL, NULL, FALSE, 0, NULL, NULL, &siStartInfo, &piProcInfo);
+
+  if (!bSuccess)
+  {
+   BETTER_CERROR("betterC", "Failed to start process!");
+   return -1;
+  }
+
+  CloseHandle(piProcInfo.hThread);
+#else
+  if (fork() == 0)
+  {
+    if (execv(cmd[0], cmd + 1) < 0)
+    {
+       BETTER_CERROR("betterC", "Failed to start process!");
+      return -1;
+    }
+  }
+  else
+  {
+    wait(NULL);
+  }
+#endif // WIN32 | UNIX
+
+ return 0;
+}
+/////////////////////////////////////////////////////
+//
+// @misc
+//
+
+void vnfree(unsigned char n, ...)
+{
+  va_list args;
+  va_start(args, n);
+  for (int i = 0; i < n; i++)
+      free(va_arg(args, void*));
+  va_end(args);
+}
+
+#ifdef BETTER_C_ASSERT
+void __assert_fail(const char *expr, const char *file, int line, const char *func)
+{
+  fprintf(stderr, "Assertion failed: %s (%s: %s: %d)\n", expr, file, func, line);
+  abort();
+}
+#endif
+
+#ifndef _WIN32
+int keygen(char *buffer, int size)
+{
+  if (size <= 0) return -1;
+
+  const char chars[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  int chars_size = sizeof(chars) / sizeof(chars[0]);
+
+  for (int i = 0; i < size; ++i)
+  {
+    char temp[1];
+    getrandom(temp, 1, GRND_RANDOM);
+    buffer[i] = chars[(unsigned char)temp[0] % (chars_size - 1)];
+    buffer[i + 1] = '\0';
+  }
+  return 0;
+}
+#endif // _WIN32
+#endif // BETTER_C_IMPLEMENTATION
+#endif // _BETTER_C_H
+
+// - Hello person reading this, I hope that you had a wonderful day || afternoon || night!
+//          - G.
