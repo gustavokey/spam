@@ -1,4 +1,4 @@
-#!/usr/local/bin/tcc -run -std=c99 -Wall -Wextra -DUSE_GCC
+#!/usr/local/bin/tcc -run -std=c99 -Wall -Wextra -DUSE_GCC -DDEBUG_ENABLE
 
 #define BETTER_C_ALL
 #include "./resources/betterC.h"
@@ -10,6 +10,12 @@
 #define CC      "tcc"
 #define CC_PATH "/usr/local/bin/"CC
 #endif // USE_GCC || USE_TCC
+
+#ifdef DEBUG_ENABLE
+#  define CFLAGS "-ggdb", "-Wall", "-DDEBUG_TRACEBACK"
+#else
+#  define CFLAGS "-Wall", "-Wextra"
+#endif // DEBUG_ENABLE
 
 
 #define RESOURCES    "./resources"
@@ -23,6 +29,7 @@
 #define LIBS_NGHTTP2    RESOURCES"/nghttp2/lib/.libs"
 #define LIBS_NGHTTP3    RESOURCES"/nghttp3/lib/.libs"
 #define STATIC_LIBS \
+  "-l:libgit2.a",   \
   "-l:libcurl.a",   \
   "-l:libssl.a",    \
   "-l:libcrypto.a", \
@@ -30,8 +37,6 @@
   "-l:libcares.a",  \
   "-l:libpsl.a",    \
   "-l:libnghttp3.a"
-
-#define CFLAGS "-ggdb", "-Wall", "-Wextra"
 
 i32 main(i32 argc, i8 **argv)
 {

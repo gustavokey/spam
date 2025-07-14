@@ -4,6 +4,22 @@
 #include <curl/curl.h>
 #include "git2.h"
 
-i32 https_download(i8 *url, i8 *path);
+typedef enum URLType {
+  URLTYPE_HTTPS,
+  URLTYPE_GIT,
+  URLTYPE_UNKNOWN,
+
+  URLTYPE_COUNT = URLTYPE_UNKNOWN + 1,
+} URLType;
+
+string  pkgs_repo_load(i8 *repo);
+void    pkgs_repo_unload(string repo);
+string  pkgs_repo_find(string repo, i8 *name);
+URLType pkgs_url_type(i8 *url, i64 size);
+i8      *pkgs_repo_get_path(void);
+i8      *pkgs_filename_from_url(i8 *url, i64 urlsize, i8 *dst);
+i8      *pkgs_get_url(i8 *repo, i8 *pkg); // Returns the pointer to the matching package url
+i32     pkgs_https_download(i8 *url, i8 *path);
+u8      pkgs_download(i8 *url, i64 urlsize, i8 *path, i64 pathsize);
 
 #endif // DOWNLOAD_H_INCLUDED

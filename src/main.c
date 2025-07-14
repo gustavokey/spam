@@ -1,12 +1,10 @@
 #define BETTER_C_ALL
 #include "betterC.h"
 
-#define SPAMLOG         BETTER_CLOG
-#define SPAMERROR       BETTER_CERROR
-#define SPAMTODO        BETTER_CTODO
-
-#include "repolist.h"
-#include "repo.h"
+#include "config.h"
+#include "repositories.h"
+#include "build.h"
+#include "clone.h"
 #include "download.h"
 
 enum ArgumentOptions {
@@ -18,14 +16,19 @@ enum ArgumentOptions {
 };
 
 enum ReturnCodes {
-  SUCCESS,
-  ARGC_INSUFICIENT,
-  ARGV1_NULL,
-  ARGV_UNKNOWN,
-  ARGV2_NULL,
-  URL_UNKNOWN,
+  RC_SUCCESS,
+  RC_ARGC_INSUFICIENT,
+  RC_ARGV1_NULL,
+  RC_ARGV_UNKNOWN,
+  RC_PACKAGE_NULL,
+  RC_REPOSITORY_NULL,
+  RC_URL_UNKNOWN,
+  RC_URL_UNKNOWN_SIZE,
+  RC_CURL_ERROR,
+  RC_BUFFER_OVERFLOW,
+  RC_UNKNOWN_ERROR,
 
-  CODES_COUNT = URL_UNKNOWN + 1,
+  CODES_COUNT = RC_UNKNOWN_ERROR + 1,
 };
 
 void help(void)
@@ -38,35 +41,46 @@ void help(void)
 
 i32 main(i32 argc, i8 **argv)
 {
-  bool arg       = false;
-  i8 sel         = 0;
-  i8 *flag       = NULL;
-  i8 *package    = NULL;
-  i8 *repository = NULL;
-  i8 *pURL       = NULL;
-  i8 bURL[256]   = {0};
+  bool arg               = false;
+  u8   rc                = 0;
+  i8   sel               = 0;
+  i8   *flag             = NULL;
+  i8   *package          = NULL;
+  i8   *pURL             = NULL;
+  i8   bURL[URL_BUFFER]  = {0};
+  i64  szURL             = 0;
+  i8   *repository_begin = NULL;
+  string repository      = {0};
+  string path            = {0};
 
-  i8 *options[] = {
+  const i8 *options[] = {
     [OPTION_ASK]  = "-a",
     [OPTION_LIST] = "-l",
     [OPTION_SYNC] = "--sync",
   };
 
-  i8 *rcodes[] = {
-    [SUCCESS]  = "SUCCESS",
-    [ARGC_INSUFICIENT] = "ARGC_INSUFICIENT",
-    [ARGV1_NULL] = "ARGV1_NULL",
-    [ARGV_UNKNOWN] = "ARGV_UNKNOWN",
-    [ARGV2_NULL] = "ARGV2_NULL",
-    [URL_UNKNOWN] = "URL_UNKNOWN",
+  const i8 *rcodes[] = {
+    [RC_SUCCESS]          = "RC_SUCCESS",
+    [RC_ARGC_INSUFICIENT] = "RC_ARGC_INSUFICIENT",
+    [RC_ARGV1_NULL]       = "RC_ARGV1_NULL",
+    [RC_ARGV_UNKNOWN]     = "RC_ARGV_UNKNOWN",
+    [RC_PACKAGE_NULL]     = "RC_PACKAGE_NULL",
+    [RC_REPOSITORY_NULL]  = "RC_REPOSITORY_NULL",
+    [RC_URL_UNKNOWN]      = "RC_URL_UNKNOWN",
+    [RC_URL_UNKNOWN_SIZE] = "RC_URL_UNKNOWN_SIZE",
+    [RC_CURL_ERROR]       = "RC_CURL_ERROR",
+    [RC_BUFFER_OVERFLOW]  = "RC_BUFFER_OVERFLOW",
+    [RC_UNKNOWN_ERROR]    = "RC_UNKNOWN_ERROR",
   };
 
 // === Sanity Check =============================================================================================================
+  rc = RC_SUCCESS;
+
   if (argc < 2 )
-    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[ARGC_INSUFICIENT]); help(); return ARGC_INSUFICIENT; }
+    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_ARGC_INSUFICIENT]); help(); return RC_ARGC_INSUFICIENT; }
 
   if (argv[1] == NULL)
-    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[ARGV1_NULL]); help(); return ARGV1_NULL; }
+    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_ARGV1_NULL]); help(); return RC_ARGV1_NULL; }
 
   flag = argv[1];
 
@@ -74,37 +88,74 @@ i32 main(i32 argc, i8 **argv)
     { sel = i; arg = strcmp(flag, options[i]) == 0 ? true : false; }
 
   if (!arg)
-    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[ARGV_UNKNOWN]); help(); return ARGV_UNKNOWN; }
+    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_ARGV_UNKNOWN]); help(); return RC_ARGV_UNKNOWN; }
 // ==============================================================================================================================
 
-  printf("============[ System's Package Manager ]============" "\n");
+  printf("====[ System's Package Manager ]===============================================================..." "\n");
 
-  repository = MAIN_REPOSITORY();
+  path = str( pkgs_repo_get_path() );
+
+  repository = pkgs_repo_load("src/repositories.h"); // TODO: relative path to absolute
+
+  repository_begin = repository.ptr;
+
+  if (repository.ptr == NULL)
+    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]); return RC_REPOSITORY_NULL; }
 
   SPAMLOG("spam", "main(%d, (i8 **)%p)", argc, argv);
 
   switch (sel)
   {
     case OPTION_LIST:
-      repo_pkgs_list();
+      printf("%s\n", repository.ptr);
 
       break;
     case OPTION_SYNC:
-      repo_pkgs_sync();
+      SPAMTODO("spam", "pkgs_repo_sync()");
 
       break;
     case OPTION_ASK:
-      if (argv[2] == NULL)
-        { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[ARGV2_NULL]); return ARGV2_NULL; }
-
       package = argv[2];
 
-      pURL = repo_pkgs_url(repository, package);
+      SPAMTODO("spam", "build dependencies");
+      SPAMTODO("spam", "ask user confirmation with fgets()");
 
-      if (strcmp(pURL, "Unknown") == 0)
-        { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[URL_UNKNOWN]); return URL_UNKNOWN; }
+      if (package == NULL)
+      {
+        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
+        rc = RC_PACKAGE_NULL;
+        break;
+      }
 
-      memcpy()
+      pURL = pkgs_get_url(repository.ptr, package);
+
+      if (strcmp(pURL, "?unknown?") == 0)
+      {
+        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_URL_UNKNOWN]);
+        rc = RC_URL_UNKNOWN;
+        break;
+      }
+
+      szURL = strcindex(pURL, ' ') - 1;
+
+      if (szURL < 0)
+      {
+        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_URL_UNKNOWN_SIZE]);
+        rc = RC_URL_UNKNOWN_SIZE;
+        break;
+      }
+
+      memcpy(bURL, pURL, szURL);
+
+      rc = pkgs_download(bURL, szURL, path.ptr, path.length);
+
+      if (rc != RC_SUCCESS)
+      {
+        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
+        break;
+      }
+
+      //pkgs_build(package, path);
 
       break;
     default:
@@ -112,10 +163,12 @@ i32 main(i32 argc, i8 **argv)
       break;
   }
 
-  SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[SUCCESS]);
+  repository.ptr = repository_begin;
 
-  return SUCCESS;
+  pkgs_repo_unload(repository);
+
+  return rc;
 }
 
-#include "repo.c"
+#include "clone.c"
 #include "download.c"

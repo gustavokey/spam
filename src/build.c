@@ -1,0 +1,4 @@
+#ifndef BUILD_C_INCLUDED
+#define BUILD_C_INCLUDED
+
+#endif // BUILD_C_INCLUDED

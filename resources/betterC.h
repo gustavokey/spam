@@ -13,7 +13,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
-#include <errno.h>
 #ifdef _WIN32
 #  define  WIN32_LEAN_AND_MEAN
 #  define  _WINUSER_
@@ -68,10 +67,10 @@ typedef unsigned long int uptr;
 #endif // MAX_FMT_BUFFERS
 
 // @macros
-#define BETTER_CTODO(...)                     \
-    do {                                      \
-      printf(__FILE__"::TODO::"__VA_ARGS__);\
-      printf("\n");                           \
+#define BETTER_CTODO(s, ...)                       \
+    do {                                           \
+      printf(__FILE__"::"s"::TODO => "__VA_ARGS__);\
+      printf("\n");                                \
     } while (0)
 
 #define BETTER_CLOG(s, ...)                  \
@@ -120,7 +119,7 @@ typedef unsigned long int uptr;
 #define mkd(...)         mkdirs((char *[]){ __VA_ARGS__, NULL })
 #define cmd(...)         cmd_run((char *[]){ __VA_ARGS__, NULL })
 #define da_free(da)      free((da).items)
-#define free_string(da)  free((da).ptr)
+#define free_string(da)  free((void *)(da).ptr)
 #define free_strings(da) free((da).items)
 #ifdef BETTER_C_ASSERT
 #  define assert(x) ((void)((x) || (__assert_fail(#x, __FILE__, __LINE__, __func__),0)))
@@ -141,9 +140,10 @@ typedef struct strings {
 // :string
 string   string_new(char *ptr);
 strings  strings_new(char *first, ...);
-char    *strfmt(char *text, ...);
+char*    strfmt(char *text, ...);
 long int strslen(char *const s[]);
-char    *strnoext(const char *s);
+char*    strnoext(char *s);
+long int strcindex(char *s, char c); // Returns index of the first character occurrence
 /////////////////////////////////////////////////////
 
 // :fs
@@ -230,7 +230,7 @@ char *strfmt(char *text, ...) // from raylib
 
   if (bytes >= MAX_FMT_BUFFER)
   {
-#ifdef FMT_DEBUG
+#ifdef BETTER_C_DEBUG
     BETTER_CERROR("betterC", "MAX_FMT_BUFFER EXCEEDED\n");
 #endif
     char *truncate = buffers[index] + MAX_FMT_BUFFER - 4;
@@ -240,7 +240,7 @@ char *strfmt(char *text, ...) // from raylib
   index += 1;
   if (index >= MAX_FMT_BUFFERS)
   {
-#ifdef FMT_DEBUG
+#ifdef BETTER_C_DEBUG
     BETTER_CERROR("betterC", "MAX_FMT_BUFFERS EXCEEDED\n");
 #endif
     index = 0;
@@ -260,20 +260,46 @@ long int strslen(char *const s[])
   return length;
 }
 
-char *strnoext(const char *s)
+char *strnoext(char *s)
 {
+  char *begin = NULL;
+
   if (s == NULL)
     return NULL;
 
-  unsigned long int length = strlen(s);
+  begin = s;
 
-  char *strip = malloc(length * sizeof(char *));
-  memset(strip, 0, length);
+  while (*s != '\0') { ++s; }
 
-  for (unsigned long int i = 0; i < length; ++i)
-    if (s[length - i] == '.') memcpy(strip, s, length - i);
+  while (*s != '.' && ((unsigned long long int)s ^ (unsigned long long int)begin) != 0 ) { --s; }
 
-  return strip;
+  if (*s == '.')
+   *s = '\0';
+
+  s = begin;
+
+  return s;
+}
+
+long int strcindex(char *s, char c)
+{
+  char *s_begin = NULL;
+
+  s_begin = s;
+
+  for (long int i = 0; *s != '\0'; ++i)
+  {
+    if (*s == c) 
+    {
+      s = s_begin;
+      return i;
+    }
+    ++s;
+  }
+
+  s = s_begin;
+
+  return -1;
 }
 
 /////////////////////////////////////////////////////
@@ -283,11 +309,12 @@ char *strnoext(const char *s)
 
 void mkdir_check(char *dir)
 {
-  BETTER_CLOG("betterC", "Creating directory '%s'.", dir);
-  MKDIR(dir);
+  int rc = 0;
 
-  if (errno == EEXIST)
-    BETTER_CLOG("betterC", "Directory '%s' already exists, skipping...", dir);
+  rc = MKDIR(dir);
+
+  if (rc == 0)
+    BETTER_CLOG("betterC", "Creating directory '%s'.", dir);
 
   return;
 }
@@ -359,9 +386,9 @@ void file_append(char *path, char *data)
 string file_string(char *path)
 {
   FILE *f;
+  string s = {0};
   unsigned long long int i = 0;
   unsigned long long int size = 0;
-  string s = {0};
   char c;
 
   f = fopen(path, "r");

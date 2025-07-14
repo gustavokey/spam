@@ -1,10 +1,249 @@
 #ifndef DOWNLOAD_C_INCLUDED
 #define DOWNLOAD_C_INCLUDED
 
-i32 https_download(i8 *url, i8 *path)
+string pkgs_repo_load(i8 *repo)
 {
-  SPAMLOG("spam", "https_download(\"%s\", \"%s\")", url, path);
+  string repository = {0};
 
+  repository = file_string(repo);
+
+  if (repository.ptr == NULL)
+  {
+    SPAMLOG("spam", "pkgs_repo_load((i8 *)%p) = (string){0}", repo);
+    repository = (string){ .ptr = "null", .length = 5 };
+    return repository;
+  }
+
+  SPAMLOG("spam", "pkgs_repo_load((i8 *)%p) = (string)%p", repo, &repository);
+
+  return repository;
+}
+
+void pkgs_repo_unload(string repo)
+{
+  free_string(repo);
+
+  SPAMLOG("spam", "pkgs_repo_unload((string)) = (void)");
+
+  return;
+}
+
+string pkgs_repo_find(string repo, i8 *name)
+{
+  string repository = {0};
+
+  repository.ptr    = strstr(repo.ptr, name);
+  repository.length = strlen(repository.ptr);
+
+  SPAMLOG("spam", "pkgs_repo_find((string )%p, \"%s\") = (string)%p", &repo, name, &repository);
+
+  return repository;
+}
+
+URLType pkgs_url_type(i8 *url, i64 size)
+{
+  if (url == NULL)
+  {
+    SPAMLOG("spam", "pkgs_url_type((i8 *)NULL) = %d", URLTYPE_UNKNOWN);
+    return URLTYPE_UNKNOWN;
+  }
+
+  if (*(url + 0) == 'g' &&
+      *(url + 1) == 'i' &&
+      *(url + 2) == 't')
+  {
+    return URLTYPE_GIT;
+  }
+
+  url += size;
+
+  if (*(url - 4) == '.' &&
+      *(url - 3) == 'g' &&
+      *(url - 2) == 'i' &&
+      *(url - 1) == 't')
+  {
+    url -= size;
+
+    return URLTYPE_GIT;
+  }
+
+  url -= size;
+
+  SPAMLOG("spam", "pkgs_url_type(%p) = %d", url, URLTYPE_HTTPS);
+
+  return URLTYPE_HTTPS;
+}
+
+i8 *pkgs_get_url(i8 *repo, i8 *pkg)
+{
+  bool equal          = false;
+  i8 *pkg_begin       = NULL;
+  i64 pkg_length      = 0;
+
+  i8 *repo_begin      = NULL;
+  i64 repo_pkg_length = 0;
+
+  i8             *url = NULL;
+
+  pkg_begin = pkg;
+  repo_begin = repo;
+
+  pkg_length = strlen(pkg);
+
+  if (pkg == NULL)
+  {
+    SPAMLOG("spam", "pkgs_get_url(%p, (i8 *)NULL) = \"?unknown?\"", repo);
+    return "?unknown?";
+  }
+
+  while (*repo != '\0')
+  {
+    if (*repo == '^')
+    {
+      ++repo;
+
+      repo_pkg_length = strcindex(repo, ' ');
+
+      if (repo_pkg_length != pkg_length)
+      {
+        repo += repo_pkg_length + 1;
+      }
+      else
+      {
+        while (*repo != ' ')
+        {
+          equal = *repo == *pkg ? true : false;
+
+          ++pkg;
+          ++repo;
+        }
+
+        pkg = pkg_begin;
+
+        if (equal)
+        {
+          ++repo;
+          url = repo;
+          repo = repo_begin;
+          SPAMLOG("spam", "pkgs_get_url(%p, \"%s\") = (i8 *)%p", repo_begin, pkg_begin, repo);
+          return url;
+        }
+      }
+    }
+
+    ++repo;
+  }
+
+  repo = repo_begin; // pesky unused warning
+
+  (void)repo_begin;
+
+  SPAMLOG("spam", "pkgs_get_url(%p, \"%s\") = \"?unknown?\"", repo, pkg);
+
+  return "?unknown?";
+}
+
+i8 *pkgs_repo_get_path(void)
+{
+  i8 *home    = NULL;
+  i8 *path    = NULL;
+
+  home = getenv("HOME");
+
+  path = fmt("%s/"PACKAGES_PATH, home);
+
+  mkd(path);
+
+  SPAMLOG("spam", "pkgs_repo_get_path(void) = \"%s\"", path);
+
+  return path;
+}
+
+i8 *pkgs_filename_from_url(i8 *url, i64 urlsize, i8 *dst)
+{
+  i8 *url_begin = NULL;
+  i8 *dst_begin = NULL;
+
+  if (url == NULL)
+  {
+    SPAMLOG("spam", "pkgs_filename_from_url((void *)NULL, %ld, (i8 *)%p)", urlsize, dst);
+    return "?null?";
+  }
+
+  url_begin = url;
+  dst_begin = dst;
+
+  url += urlsize - 1;
+
+  while (*url != '/')  { --url; }
+  while (*dst != '\0') { ++dst; }
+
+  ++url;
+
+  if (*dst != '/') *dst = '/';
+
+  ++dst;
+
+  while (*url != '\0')
+  {
+    *dst       = *url;
+    *(dst + 1) = '\0';
+
+    ++url;
+    ++dst;
+  }
+
+  url = url_begin;
+  dst = dst_begin;
+
+  SPAMLOG("spam", "pkgs_filename_from_url(\"%s\", %ld, \"%s\") = (i8 *)%p", url, urlsize, dst, dst);
+
+  return dst;
+}
+
+i32 pkgs_git_clone(i8 *url, i8 *path)
+{
+  i32 rc = 0;
+  git_repository *repo         = NULL;
+  git_clone_options clone_opts = {0};
+  progress_data d              = {0};
+
+  git_libgit2_init();
+
+  SPAMLOG("libgit2", "git_libgit2_init() = (void)");
+
+  clone_opts.version                                = GIT_CLONE_OPTIONS_VERSION;
+	 clone_opts.checkout_opts.version                  = GIT_CHECKOUT_OPTIONS_VERSION;
+  clone_opts.checkout_opts.checkout_strategy        = GIT_CHECKOUT_SAFE;
+  clone_opts.checkout_opts.progress_cb              = clone_checkout_progress;
+  clone_opts.checkout_opts.progress_payload         = &d;
+	 clone_opts.fetch_opts                             = (git_fetch_options) GIT_FETCH_OPTIONS_INIT; // TODO: initialize each field
+  clone_opts.fetch_opts.callbacks.transfer_progress = clone_fetch_progress;
+  clone_opts.fetch_opts.callbacks.payload           = &d;
+
+  rc = git_clone(&repo, url, path, &clone_opts);
+
+  SPAMLOG("libgit2", "git_clone((git_repository **)%p, \"%s\", \"%s\", (git_clone_options *)%p) = %d", &repo, url, path, &clone_opts, rc);
+
+  if (rc != 0)
+    return rc;
+
+  git_libgit2_shutdown();
+
+  SPAMLOG("libgit2", "git_libgit2_shutdown() = (void)");
+
+  if (repo != NULL)
+    git_repository_free(repo);
+
+  SPAMLOG("libgit2", "git_repository_free((git_repository *)%p) = (void)", repo);
+
+  SPAMLOG("spam", "pkgs_git_clone(\"%s\", \"%s\") = %d", url, path, rc);
+
+  return rc;
+}
+
+i32 pkgs_https_download(i8 *url, i8 *path)
+{
   i32 rc = 0;
   FILE *f = NULL;
   CURL *handle = NULL;
@@ -25,7 +264,7 @@ i32 https_download(i8 *url, i8 *path)
   rc = curl_easy_setopt(handle, CURLOPT_URL, url);
   if (rc != CURLE_OK) 
   {
-    SPAMERROR("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_URL, \"%s\") = %d", handle, url, rc);
+    SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_URL, \"%s\") = %d", handle, url, rc);
     return rc;
   }
   SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_URL, \"%s\") = %d", handle, url, rc);
@@ -33,7 +272,7 @@ i32 https_download(i8 *url, i8 *path)
   rc = curl_easy_setopt(handle, CURLOPT_WRITEDATA, f);
   if (rc != CURLE_OK)
   {
-    SPAMERROR("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_WRITEDATA, (void *)%p) = %d", handle, f, rc);
+    SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_WRITEDATA, (void *)%p) = %d", handle, f, rc);
     return rc;
   }
   SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_WRITEDATA, f) = %d", handle, rc);
@@ -41,16 +280,63 @@ i32 https_download(i8 *url, i8 *path)
   rc = curl_easy_perform(handle);
   if (rc != CURLE_OK) 
   {
-    SPAMERROR("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
+    SPAMLOG("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
     return rc;
   }
   SPAMLOG("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
 
   fclose(f);
 
-  SPAMLOG("spam", "Finished.");
+  SPAMLOG("spam", "pkgs_https_download(\"%s\", \"%s\") = 0", url, path);
 
   return 0;
+}
+
+u8 pkgs_download(i8 *url, i64 urlsize, i8 *path, i64 pathsize)
+{
+  i8     rc   = 0;
+  i8     type = 0;
+  i8     filepath[FILEPATH_BUFFER] = {0};
+
+  if (url == NULL || urlsize <= 0)
+  {
+    SPAMLOG("spam", "pkgs_download((i8 *)NULL, %ld)", urlsize);
+    return false;
+  }
+
+  if (pathsize > FILEPATH_BUFFER)
+    return RC_BUFFER_OVERFLOW;
+
+  type = pkgs_url_type(url, urlsize);
+
+  memcpy(filepath, path, pathsize);
+
+  pkgs_filename_from_url(url, urlsize, filepath);
+
+  switch(type)
+  {
+    case URLTYPE_UNKNOWN:
+      SPAMLOG("spam", "pkgs_download(\"%s\", %ld, \"%s\", %ld) =  RC_URL_UNKNOWN", url, urlsize, path, pathsize);
+      return false;
+    case URLTYPE_GIT:
+      strnoext(filepath);
+      pkgs_git_clone(url, filepath);
+      break;
+    case URLTYPE_HTTPS:
+      rc = pkgs_https_download(url, filepath);
+      if (rc != CURLE_OK)
+        return RC_CURL_ERROR;
+
+      break;
+    default:
+      SPAMLOG("spam", "pkgs_download(\"%s\", %ld, \"%s\", %ld) =  RC_UNKNOWN_ERROR", url, urlsize, path, pathsize);
+      return RC_UNKNOWN_ERROR;
+      break;
+  }
+
+  SPAMLOG("spam", "pkgs_download(\"%s\", %ld, \"%s\", %ld) = RC_SUCCESS", url, urlsize, path, pathsize);
+
+  return RC_SUCCESS;
 }
 
 #endif // DOWNLOAD_C_INCLUDED
