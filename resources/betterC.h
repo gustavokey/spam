@@ -284,15 +284,20 @@ char *strnoext(char *s)
 long int strcindex(char *s, char c)
 {
   char *s_begin = NULL;
+  char *s_end = NULL;
+
+  if (s == NULL)
+    return -1;
 
   s_begin = s;
 
-  for (long int i = 0; *s != '\0'; ++i)
+  while (*s != '\0')
   {
     if (*s == c) 
     {
+      s_end = s;
       s = s_begin;
-      return i;
+      return s_end - s_begin;
     }
     ++s;
   }

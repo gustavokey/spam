@@ -11,8 +11,10 @@
 #  define SPAMTODO(s, ...) 
 #endif // DEBUG_TRACEBACK
 
-#define URL_BUFFER      128
-#define FILEPATH_BUFFER 256
+#define DEFAULT_BUFFER      256
+#define PACKAGE_NAME_BUFFER 32
+#define URL_BUFFER          128
+#define FILEPATH_BUFFER     288
 
 #define BUILD_PATH    ".local/spam/build"
 #define PACKAGES_PATH ".local/spam/packages"

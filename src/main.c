@@ -1,3 +1,5 @@
+#define MAX_FMT_BUFFERS 16
+#define MAX_FMT_BUFFER 1024
 #define BETTER_C_ALL
 #include "betterC.h"
 
@@ -46,12 +48,11 @@ i32 main(i32 argc, i8 **argv)
   i8   sel               = 0;
   i8   *flag             = NULL;
   i8   *package          = NULL;
-  i8   *pURL             = NULL;
-  i8   bURL[URL_BUFFER]  = {0};
-  i64  szURL             = 0;
   i8   *repository_begin = NULL;
   string repository      = {0};
+  string instructions    = {0};
   string path            = {0};
+  i8 filepath[FILEPATH_BUFFER + PACKAGE_NAME_BUFFER] = {0};
 
   const i8 *options[] = {
     [OPTION_ASK]  = "-a",
@@ -93,14 +94,19 @@ i32 main(i32 argc, i8 **argv)
 
   printf("====[ System's Package Manager ]===============================================================..." "\n");
 
-  path = str( pkgs_repo_get_path() );
+  path = str( pkgs_repo_spam_path() );
 
   repository = pkgs_repo_load("src/repositories.h"); // TODO: relative path to absolute
+
+  instructions = build_instructions_load("src/build_instructions.h");
 
   repository_begin = repository.ptr;
 
   if (repository.ptr == NULL)
     { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]); return RC_REPOSITORY_NULL; }
+
+  SPAMTODO("spam", "build dependencies");
+  SPAMTODO("spam", "ask user confirmation with fgets()");
 
   SPAMLOG("spam", "main(%d, (i8 **)%p)", argc, argv);
 
@@ -117,9 +123,6 @@ i32 main(i32 argc, i8 **argv)
     case OPTION_ASK:
       package = argv[2];
 
-      SPAMTODO("spam", "build dependencies");
-      SPAMTODO("spam", "ask user confirmation with fgets()");
-
       if (package == NULL)
       {
         SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
@@ -127,27 +130,7 @@ i32 main(i32 argc, i8 **argv)
         break;
       }
 
-      pURL = pkgs_get_url(repository.ptr, package);
-
-      if (strcmp(pURL, "?unknown?") == 0)
-      {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_URL_UNKNOWN]);
-        rc = RC_URL_UNKNOWN;
-        break;
-      }
-
-      szURL = strcindex(pURL, ' ') - 1;
-
-      if (szURL < 0)
-      {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_URL_UNKNOWN_SIZE]);
-        rc = RC_URL_UNKNOWN_SIZE;
-        break;
-      }
-
-      memcpy(bURL, pURL, szURL);
-
-      rc = pkgs_download(bURL, szURL, path.ptr, path.length);
+      rc = pkgs_download(filepath, path, repository, package);
 
       if (rc != RC_SUCCESS)
       {
@@ -155,7 +138,7 @@ i32 main(i32 argc, i8 **argv)
         break;
       }
 
-      //pkgs_build(package, path);
+      build_pkg(filepath, package);
 
       break;
     default:
@@ -166,9 +149,11 @@ i32 main(i32 argc, i8 **argv)
   repository.ptr = repository_begin;
 
   pkgs_repo_unload(repository);
+  build_instructions_unload(instructions);
 
   return rc;
 }
 
+#include "build.c"
 #include "clone.c"
 #include "download.c"
