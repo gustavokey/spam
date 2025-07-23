@@ -28,14 +28,33 @@ void build_instructions_unload(string builds)
   return;
 }
 
-u8 build_pkg(i8 *filepath, i8 *pkg)
+u8 build_pkgs(string repository, string homepath, i8 *filepath, i8 **pkgs)
 {
+  u8 rc = 0;
+
+  rc = pkgs_download(filepath, homepath, repository, *pkgs);
+
+  if (rc != RC_SUCCESS)
+  {
+    SPAMERROR("spam", "build_pkg((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
+    return rc;
+  }
+
   if (filepath == NULL)
     return RC_REPOSITORY_NULL;
 
-  changedir(filepath);
+  SPAMTODO("spam", "Build package!");
 
-  return RC_SUCCESS;
+  if (*(pkgs + 1) == NULL)
+    return RC_SUCCESS;
+
+  strrcreplace(filepath, '/', '\0');
+
+  ++pkgs;
+
+  build_pkgs(repository, homepath, filepath, pkgs);
+
+  return rc;
 }
 
 #endif // BUILD_C_INCLUDED

@@ -47,11 +47,11 @@ i32 main(i32 argc, i8 **argv)
   u8   rc                = 0;
   i8   sel               = 0;
   i8   *flag             = NULL;
-  i8   *package          = NULL;
+  i8   **packages        = NULL;
   i8   *repository_begin = NULL;
   string repository      = {0};
   string instructions    = {0};
-  string path            = {0};
+  string homepath        = {0};
   i8 filepath[FILEPATH_BUFFER + PACKAGE_NAME_BUFFER] = {0};
 
   const i8 *options[] = {
@@ -94,7 +94,7 @@ i32 main(i32 argc, i8 **argv)
 
   printf("====[ System's Package Manager ]===============================================================..." "\n");
 
-  path = str( pkgs_repo_spam_path() );
+  homepath = str( pkgs_repo_spam_path() );
 
   repository = pkgs_repo_load("src/repositories.h"); // TODO: relative path to absolute
 
@@ -121,24 +121,22 @@ i32 main(i32 argc, i8 **argv)
 
       break;
     case OPTION_ASK:
-      package = argv[2];
+      packages = argv + 2;
 
-      if (package == NULL)
+      if (packages == NULL)
       {
         SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
         rc = RC_PACKAGE_NULL;
         break;
       }
 
-      rc = pkgs_download(filepath, path, repository, package);
+      rc = build_pkgs(repository, homepath, filepath, packages);
 
       if (rc != RC_SUCCESS)
       {
         SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
-        break;
+        return rc;
       }
-
-      build_pkg(filepath, package);
 
       break;
     default:

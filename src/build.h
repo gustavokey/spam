@@ -5,6 +5,6 @@
 
 string build_instructions_load(i8 *path);
 void build_instructions_unload(string builds);
-u8   build_pkg(i8 *filepath, i8 *pkg);
+u8   build_pkgs(string repository, string homepath, i8 *filepath, i8 **pkg);
 
 #endif // BUILD_H_INCLUDED

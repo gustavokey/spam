@@ -137,6 +137,16 @@ typedef struct strings {
   unsigned long long int capacity;
 } strings;
 
+// :math
+double   f64sing(double n);
+float    f32sign(float n);
+long int i64sign(long int n);
+int      i32sign(int n);
+int      i32abs(int n);
+void     i32swap(int *n, int *m);
+bool     i32pwr2(int n);
+
+
 // :string
 string   string_new(char *ptr);
 strings  strings_new(char *first, ...);
@@ -144,6 +154,7 @@ char*    strfmt(char *text, ...);
 long int strslen(char *const s[]);
 char*    strnoext(char *s);
 long int strcindex(char *s, char c); // Returns index of the first character occurrence
+char*    strcreplace(char *s, char c, char r);
 /////////////////////////////////////////////////////
 
 // :fs
@@ -177,6 +188,59 @@ int keygen(char *buffer, int size);
 /////////////////////////////////////////////////////
 
 #ifdef BETTER_C_IMPLEMENTATION
+/////////////////////////////////////////////////////
+//
+// @math
+//
+double f64sign(double n)
+{
+  long int ln = 0;
+
+  ln = *(long int*)&n;
+
+  return (double) ((!!ln) | (ln >> 63)); 
+}
+
+float f32sign(float n)
+{
+  int in = 0;
+
+  in = *(int *)&n;
+
+  return (float) ((!!in) | (in >> 31));
+}
+
+long int i64sign(long int n)
+{
+  return ((!!n) | (n >> 63));
+}
+
+int i32sign(int n)
+{
+  return ((!!n) | (n >> 31));
+}
+
+int i32abs(int n)
+{
+  i32 const mask = (n >> sizeof(int)) * 8 - 1;
+
+  return (n + mask) ^ mask;
+}
+
+void i32swap(int *n, int *m)
+{
+  *n ^= (*m);
+  *m ^= (*n);
+  *n ^= (*m);
+
+  return;
+}
+
+bool i32pwr2(int n)
+{
+  return (n & (n - 1)) == 0;
+}
+
 /////////////////////////////////////////////////////
 //
 // @string
@@ -262,21 +326,23 @@ long int strslen(char *const s[])
 
 char *strnoext(char *s)
 {
-  char *begin = NULL;
+  char *ext = NULL;
 
   if (s == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
     return NULL;
+  }
 
-  begin = s;
+  ext = strrchr(s, '.');
 
-  while (*s != '\0') { ++s; }
+  if (ext == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: '.' not found");
+    return NULL;
+  }
 
-  while (*s != '.' && ((unsigned long long int)s ^ (unsigned long long int)begin) != 0 ) { --s; }
-
-  if (*s == '.')
-   *s = '\0';
-
-  s = begin;
+  *ext = '\0';
 
   return s;
 }
@@ -284,20 +350,15 @@ char *strnoext(char *s)
 long int strcindex(char *s, char c)
 {
   char *s_begin = NULL;
-  char *s_end = NULL;
-
-  if (s == NULL)
-    return -1;
 
   s_begin = s;
 
-  while (*s != '\0')
+  for (long int i = 0; *s != '\0'; ++i)
   {
     if (*s == c) 
     {
-      s_end = s;
       s = s_begin;
-      return s_end - s_begin;
+      return i;
     }
     ++s;
   }
@@ -305,6 +366,52 @@ long int strcindex(char *s, char c)
   s = s_begin;
 
   return -1;
+}
+
+char *strcreplace(char *s, char c, char r)
+{
+  char *end = NULL;
+
+  if (s == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
+    return NULL;
+  }
+
+  end = strchr(s, c);
+
+  if (end == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: '%c' not found", c);
+    return NULL;
+  }
+
+  *end = r;
+
+  return end;
+}
+
+char *strrcreplace(char *s, char c, char r)
+{
+  char *end = NULL;
+
+  if (s == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
+    return NULL;
+  }
+
+  end = strrchr(s, c);
+
+  if (end == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: '%c' not found", c);
+    return NULL;
+  }
+
+  *end = r;
+
+  return end;
 }
 
 /////////////////////////////////////////////////////
@@ -464,8 +571,8 @@ int cmd_run(char *const cmd[])
 
   if (!bSuccess)
   {
-   BETTER_CERROR("betterC", "Failed to start process!");
-   return -1;
+    BETTER_CERROR("betterC", "Failed to start process!");
+    return -1;
   }
 
   CloseHandle(piProcInfo.hThread);
@@ -474,7 +581,7 @@ int cmd_run(char *const cmd[])
   {
     if (execv(cmd[0], cmd + 1) < 0)
     {
-       BETTER_CERROR("betterC", "Failed to start process!");
+      BETTER_CERROR("betterC", "Failed to start process!");
       return -1;
     }
   }
