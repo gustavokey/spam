@@ -6,6 +6,7 @@
 #  define BETTER_C_IMPLEMENTATION
 #  define BETTER_C_TYPES
 #  define BETTER_C_ASSERT
+#  include <alloca.h>
 #endif
 
 // :includes
@@ -115,7 +116,7 @@ typedef unsigned long int uptr;
 
 #define str(s)           strnew(s)
 #define strs(...)        strsnew(__VA_ARGS__, NULL)
-#define fmt(s, ...)      strfmt(s, __VA_ARGS__)
+#define fmt(s, ...)      strfmt(s, __VA_ARGS__, NULL)
 #define mkd(...)         mkdirs((char *[]){ __VA_ARGS__, NULL })
 #define cmd(...)         cmd_run((char *[]){ __VA_ARGS__, NULL })
 #define da_free(da)      free((da).items)
@@ -146,15 +147,20 @@ int      i32abs(int n);
 void     i32swap(int *n, int *m);
 bool     i32pwr2(int n);
 
-
 // :string
 string   string_new(char *ptr);
 strings  strings_new(char *first, ...);
 char*    strfmt(char *text, ...);
+void     strsout(char **s);
 long int strslen(char *const s[]);
 char*    strnoext(char *s);
-long int strcindex(char *s, char c); // Returns index of the first character occurrence
+char*    strnoext2(char *s, int n);
+long int strcindex(char *s, char c); // @Note Returns index of the first character occurrence
 char*    strcreplace(char *s, char c, char r);
+char*    strrcreplace(char *s, char c, char r);
+char*    strrcreplace2(char *s, char e, char c, char r);
+char**   strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done
+void     strsfree(char **s);
 /////////////////////////////////////////////////////
 
 // :fs
@@ -169,7 +175,8 @@ long long int file_size(char *path);
 /////////////////////////////////////////////////////
 
 // :nob.h
-int cmd_run(char *const cmd[]);
+int cmd_run(char *cmd[]);
+int cmd_run_str(char *cmd);
 /////////////////////////////////////////////////////
 
 // :misc
@@ -179,8 +186,6 @@ void vnfree(unsigned char n, ...);
   void __assert_fail(const char *expr, const char *file, int line, const char *func);
 #endif
 
-// @Note I *think* Windows doesn't implement RDSEED for AMD CPUs, so i'm making this Unix only for now.
-// 
 // TODO: keygen for Windows
 #ifndef _WIN32
 int keygen(char *buffer, int size);
@@ -240,7 +245,6 @@ bool i32pwr2(int n)
 {
   return (n & (n - 1)) == 0;
 }
-
 /////////////////////////////////////////////////////
 //
 // @string
@@ -283,21 +287,24 @@ char *strfmt(char *text, ...) // from raylib
 {
   static char buffers[MAX_FMT_BUFFERS][MAX_FMT_BUFFER] = { 0 };
   static int index = 0;
+  va_list args     = {0};
+  char *current    = NULL;
+  char *truncate   = NULL;
+  int bytes        = 0;
 
-  char *current = buffers[index];
+  current = buffers[index];
   memset(current, 0, MAX_FMT_BUFFER);
 
-  va_list args;
   va_start(args, text);
-  int bytes = vsnprintf(current, MAX_FMT_BUFFER, text, args);
+  bytes = vsnprintf(current, MAX_FMT_BUFFER, text, args);
   va_end(args);
 
   if (bytes >= MAX_FMT_BUFFER)
   {
 #ifdef BETTER_C_DEBUG
-    BETTER_CERROR("betterC", "MAX_FMT_BUFFER EXCEEDED\n");
+    BETTER_CERROR("betterC", "static buffer overwrite!");
 #endif
-    char *truncate = buffers[index] + MAX_FMT_BUFFER - 4;
+    truncate = buffers[index] + MAX_FMT_BUFFER - 4;
     sprintf(truncate, "...");
   }
 
@@ -305,12 +312,27 @@ char *strfmt(char *text, ...) // from raylib
   if (index >= MAX_FMT_BUFFERS)
   {
 #ifdef BETTER_C_DEBUG
-    BETTER_CERROR("betterC", "MAX_FMT_BUFFERS EXCEEDED\n");
+    BETTER_CERROR("betterC", "static buffers overwrite!");
 #endif
     index = 0;
   }
 
   return current;
+}
+
+void strsout(char **s)
+{
+  char **s_begin = NULL;
+
+  s_begin = s;
+  while (*s != NULL)
+  {
+    printf("'%s'\n", *s);
+    ++s;
+  }
+  s = s_begin;
+
+  return;
 }
 
 long int strslen(char *const s[])
@@ -346,6 +368,43 @@ char *strnoext(char *s)
 
   return s;
 }
+
+char *strnoext2(char *s, int n)
+{
+  char *ext = NULL;
+  char *tmp = NULL;
+
+  if (s == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
+    return NULL;
+  }
+
+  while (n)
+  {
+    tmp = ext;
+
+    ext = strrchr(s, '.');
+
+    if (tmp != NULL)
+      *tmp = '.';
+
+    if (ext == NULL)
+    {
+      BETTER_CERROR("betterC", "(i8 *)null: '.' not found");
+      return NULL;
+    }
+
+    *ext = '\0';
+
+    --n;
+  }
+
+  *ext = '\0';
+
+  return ext;
+}
+
 
 long int strcindex(char *s, char c)
 {
@@ -414,6 +473,115 @@ char *strrcreplace(char *s, char c, char r)
   return end;
 }
 
+char *strrcreplace2(char *s, char e, char c, char r)
+{
+  char *end = NULL;
+
+  if (s == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
+    return NULL;
+  }
+
+  end = s;
+
+  end = strchr(s, e);
+
+  while (*end != c)
+    --end;
+
+  if (end == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: '%c' not found", c);
+    return NULL;
+  }
+
+  *end = r;
+
+  return end;
+}
+
+char **strsplit(char *s, char c)
+{
+  char *s_begin                 = NULL;
+  char *s_nospace               = NULL;
+  char **splits                 = NULL;
+  unsigned long long int count  = 0;
+  unsigned long long int length = 0;
+  unsigned long long int size   = 0;
+
+  length = strlen(s);
+
+  s_nospace = alloca(sizeof(char*) * (length + 1));
+
+  s_begin = s;
+    while (*s != '\0')
+    {
+      *s_nospace = *s;
+
+      if (*s == c)
+      {
+        *s_nospace = '\0';
+        ++count;
+      }
+
+      ++s;
+      ++s_nospace;
+    }
+  *s_nospace = '\0';
+  s          = s_begin;
+  s_nospace  = s_nospace - length;
+
+  count += 1;
+
+  splits = malloc(sizeof(char *) * (count + 1));
+
+  size = strlen(s_nospace);
+
+  *splits = malloc(sizeof(char *) * size);
+
+  memcpy(*splits, s_nospace, size);
+
+  while (s != s_begin + length - 1)
+  {
+    if (*s_nospace == '\0')
+    {
+      ++splits;
+      size = strlen(s_nospace + 1);
+      *splits = malloc(sizeof(char) * size);
+      memcpy(*splits, s_nospace + 1, size);
+    }
+
+    ++s_nospace;
+    ++s;
+  }
+  *splits = NULL; // end
+  s       = s_begin;
+  splits  = splits - count + 1;
+
+  return splits;
+}
+
+void strsfree(char **s)
+{
+  char **s_begin = NULL;
+
+  s_begin = s;
+
+  while(*s != NULL)
+  {
+    free(*s);
+    *s == NULL;
+    ++s;
+  }
+
+  free(*s);
+  *s = NULL;
+
+  free(s_begin);
+
+  return;
+}
 /////////////////////////////////////////////////////
 //
 // @fs
@@ -531,13 +699,12 @@ long long int file_size(char *path)
   fclose(f);
   return size;
 }
-
 /////////////////////////////////////////////////////
 //
 // @nob.h
 //
 
-int cmd_run(char *const cmd[])
+int cmd_run(char *cmd[])
 {
   printf(__FILE__"::betterC => Exec ");
   for (int i = 0; cmd[i] != NULL; ++i) printf("%s ", cmd[i]);
@@ -572,7 +739,7 @@ int cmd_run(char *const cmd[])
   if (!bSuccess)
   {
     BETTER_CERROR("betterC", "Failed to start process!");
-    return -1;
+    return 1;
   }
 
   CloseHandle(piProcInfo.hThread);
@@ -582,7 +749,7 @@ int cmd_run(char *const cmd[])
     if (execv(cmd[0], cmd + 1) < 0)
     {
       BETTER_CERROR("betterC", "Failed to start process!");
-      return -1;
+      return 1;
     }
   }
   else
@@ -593,6 +760,73 @@ int cmd_run(char *const cmd[])
 
  return 0;
 }
+
+#ifdef BETTER_C_ALL
+int cmd_run_str(char *cmd)
+{
+  bool skip                     = false;
+  char *cmd_begin               = NULL;
+  char *cmd_nospace             = NULL;
+  char **arguments              = NULL;
+  unsigned long long int count  = 0;
+  unsigned long long int length = 0;
+
+  length = strlen(cmd);
+
+  cmd_nospace = alloca(sizeof(char) * (length + 1));
+
+  cmd_begin = cmd;
+  while (*cmd != '\0')
+  {
+    *cmd_nospace = *cmd;
+
+    if (*cmd == '\'')
+      skip = !skip;
+
+    if (*cmd == ' ' && !skip)
+    {
+      *cmd_nospace = '\0';
+      ++count;
+    }
+
+    ++cmd;
+    ++cmd_nospace;
+  }
+  *cmd_nospace = '\0';
+  cmd          = cmd_begin;
+  cmd_nospace  = cmd_nospace - length;
+
+  count += 1;
+
+  arguments = alloca(sizeof(char *) * (count + 1));
+
+  *arguments = cmd_nospace;
+
+  while (cmd != cmd_begin + length)
+  {
+    if (*cmd_nospace == '\0')
+    {
+      ++arguments;
+      *arguments = alloca(sizeof(char *));
+      *arguments = cmd_nospace + 1;
+      if (**arguments == '\'')
+      {
+        **arguments =  ' ';
+        strrcreplace(*arguments, '\'', ' ');
+      }
+    }
+
+    ++cmd_nospace;
+    ++cmd;
+  }
+  *(arguments + 1) = NULL; // end
+  cmd              = cmd_begin;
+  arguments        = arguments - count + 1;
+
+  cmd_run(arguments);
+  return 0;
+}
+#endif // BETTER_C_ALL
 /////////////////////////////////////////////////////
 //
 // @misc
@@ -632,9 +866,9 @@ int keygen(char *buffer, int size)
   }
   return 0;
 }
-#endif // _WIN32
-#endif // BETTER_C_IMPLEMENTATION
-#endif // _BETTER_C_H
+#endif    // _WIN32
+#endif   // BETTER_C_IMPLEMENTATION
+#endif  // _BETTER_C_H
 
-// - Hello person reading this, I hope that you had a wonderful day || afternoon || night!
-//          - G.
+ // - Hello person reading this, I hope that you had a wonderful day || afternoon || night!
+//           - G.

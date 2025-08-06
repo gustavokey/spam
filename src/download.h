@@ -20,6 +20,6 @@ i8      *pkgs_repo_spam_path(void);
 i8      *pkgs_append_url_filename(i8 *dst, i8 *url, i64 urlsize);
 i8      *pkgs_get_url(i8 *repo, i8 *pkg); // Returns the pointer to the matching package url
 i32     pkgs_https_download(i8 *url, i8 *path);
-u8      pkgs_download(i8 *filepath, string path, string repo, i8 *pkg);
+u8      pkgs_download(i8 *filepath, string path, string repo, i8 *pkg, u8 *type);
 
 #endif // DOWNLOAD_H_INCLUDED

@@ -3,11 +3,18 @@
 #define BETTER_C_ALL
 #include "betterC.h"
 
+#include "archive.h"
+
 #include "config.h"
 #include "repositories.h"
-#include "build.h"
-#include "clone.h"
+#include "build_instructions.h"
+
 #include "download.h"
+#include "clone.h"
+#include "untar.h"
+#include "build.h"
+
+#include <sys/acl.h>
 
 enum ArgumentOptions {
   OPTION_ASK,
@@ -19,14 +26,18 @@ enum ArgumentOptions {
 
 enum ReturnCodes {
   RC_SUCCESS,
+  RC_NULL,
   RC_ARGC_INSUFICIENT,
   RC_ARGV1_NULL,
   RC_ARGV_UNKNOWN,
   RC_PACKAGE_NULL,
   RC_REPOSITORY_NULL,
+  RC_MISSING_PACKAGE_BUILD,
   RC_URL_UNKNOWN,
   RC_URL_UNKNOWN_SIZE,
   RC_CURL_ERROR,
+  RC_CURL_EMPTY_FILE,
+  RC_UNTAR_ERROR,
   RC_BUFFER_OVERFLOW,
   RC_UNKNOWN_ERROR,
 
@@ -61,20 +72,24 @@ i32 main(i32 argc, i8 **argv)
   };
 
   const i8 *rcodes[] = {
-    [RC_SUCCESS]          = "RC_SUCCESS",
-    [RC_ARGC_INSUFICIENT] = "RC_ARGC_INSUFICIENT",
-    [RC_ARGV1_NULL]       = "RC_ARGV1_NULL",
-    [RC_ARGV_UNKNOWN]     = "RC_ARGV_UNKNOWN",
-    [RC_PACKAGE_NULL]     = "RC_PACKAGE_NULL",
-    [RC_REPOSITORY_NULL]  = "RC_REPOSITORY_NULL",
-    [RC_URL_UNKNOWN]      = "RC_URL_UNKNOWN",
-    [RC_URL_UNKNOWN_SIZE] = "RC_URL_UNKNOWN_SIZE",
-    [RC_CURL_ERROR]       = "RC_CURL_ERROR",
-    [RC_BUFFER_OVERFLOW]  = "RC_BUFFER_OVERFLOW",
-    [RC_UNKNOWN_ERROR]    = "RC_UNKNOWN_ERROR",
+    [RC_SUCCESS]               = "RC_SUCCESS",
+    [RC_NULL]                  = "RC_NULL",
+    [RC_ARGC_INSUFICIENT]      = "RC_ARGC_INSUFICIENT",
+    [RC_ARGV1_NULL]            = "RC_ARGV1_NULL",
+    [RC_ARGV_UNKNOWN]          = "RC_ARGV_UNKNOWN",
+    [RC_PACKAGE_NULL]          = "RC_PACKAGE_NULL",
+    [RC_REPOSITORY_NULL]       = "RC_REPOSITORY_NULL",
+    [RC_MISSING_PACKAGE_BUILD] = "RC_MISSING_PACKAGE_BUILD",
+    [RC_URL_UNKNOWN]           = "RC_URL_UNKNOWN",
+    [RC_URL_UNKNOWN_SIZE]      = "RC_URL_UNKNOWN_SIZE",
+    [RC_CURL_ERROR]            = "RC_CURL_ERROR",
+    [RC_CURL_EMPTY_FILE]       = "RC_CURL_EMPTY_FILE",
+    [RC_UNTAR_ERROR]           = "RC_UNTAR_ERROR",
+    [RC_BUFFER_OVERFLOW]       = "RC_BUFFER_OVERFLOW",
+    [RC_UNKNOWN_ERROR]         = "RC_UNKNOWN_ERROR",
   };
 
-// === Sanity Check =============================================================================================================
+// === Error Check ===============================================================================================================
   rc = RC_SUCCESS;
 
   if (argc < 2 )
@@ -105,9 +120,6 @@ i32 main(i32 argc, i8 **argv)
   if (repository.ptr == NULL)
     { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]); return RC_REPOSITORY_NULL; }
 
-  SPAMTODO("spam", "build dependencies");
-  SPAMTODO("spam", "ask user confirmation with fgets()");
-
   SPAMLOG("spam", "main(%d, (i8 **)%p)", argc, argv);
 
   switch (sel)
@@ -121,6 +133,9 @@ i32 main(i32 argc, i8 **argv)
 
       break;
     case OPTION_ASK:
+      SPAMTODO("spam", "build dependencies");
+      SPAMTODO("spam", "ask user confirmation");
+
       packages = argv + 2;
 
       if (packages == NULL)
@@ -130,7 +145,7 @@ i32 main(i32 argc, i8 **argv)
         break;
       }
 
-      rc = build_pkgs(repository, homepath, filepath, packages);
+      rc = build_routine(instructions, repository, homepath, filepath, packages);
 
       if (rc != RC_SUCCESS)
       {
@@ -152,6 +167,7 @@ i32 main(i32 argc, i8 **argv)
   return rc;
 }
 
-#include "build.c"
-#include "clone.c"
 #include "download.c"
+#include "clone.c"
+#include "untar.c"
+#include "build.c"

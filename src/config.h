@@ -16,8 +16,8 @@
 #define URL_BUFFER          128
 #define FILEPATH_BUFFER     288
 
-#define BUILD_PATH    ".local/spam/build"
-#define PACKAGES_PATH ".local/spam/packages"
+#define BUILD_PATH    "Projects/Programming/C/spam/build"
+#define PACKAGES_PATH "Projects/Programming/C/spam/packages"
 
 
 #endif // CONFIG_H_INCLUDED

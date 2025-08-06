@@ -1,5 +1,3 @@
-#!/usr/local/bin/tcc -run -std=c99 -Wall -Wextra -DUSE_GCC -DDEBUG_ENABLE
-
 #define BETTER_C_ALL
 #include "./resources/betterC.h"
 
@@ -11,8 +9,8 @@
 #define CC_PATH "/usr/local/bin/"CC
 #endif // USE_GCC || USE_TCC
 
-#ifdef DEBUG_ENABLE
-#  define CFLAGS "-ggdb", "-Wall", "-DDEBUG_TRACEBACK"
+#ifndef DEBUG_DISABLE
+#  define CFLAGS "-ggdb", "-Wall", "-Wextra", "-DDEBUG_TRACEBACK"
 #else
 #  define CFLAGS "-Wall", "-Wextra"
 #endif // DEBUG_ENABLE
@@ -20,27 +18,38 @@
 
 #define RESOURCES    "./resources"
 
-#define INCLUDE_BETTERC RESOURCES
-#define INCLUDE_GIT2    RESOURCES"/libgit2/include"
-#define INCLUDE_NGHTTP2 RESOURCES"/nghttp2/src"
-#define INCLUDE_NGHTTP3 RESOURCES"/nghttp3/src"
+#define INCLUDE_BETTERC    RESOURCES
+#define INCLUDE_GIT2       RESOURCES"/libgit2/include"
+#define INCLUDE_NGHTTP2    RESOURCES"/nghttp2/src"
+#define INCLUDE_NGHTTP3    RESOURCES"/nghttp3/src"
+#define INCLUDE_LIBARCHIVE RESOURCES"/libarchive/libarchive"
+#define INCLUDE_ZLIB       RESOURCES"/zlib"
 
 #define LIBS_GIT2       RESOURCES"/libgit2/build"
 #define LIBS_NGHTTP2    RESOURCES"/nghttp2/lib/.libs"
 #define LIBS_NGHTTP3    RESOURCES"/nghttp3/lib/.libs"
-#define STATIC_LIBS \
-  "-l:libgit2.a",   \
-  "-l:libcurl.a",   \
-  "-l:libssl.a",    \
-  "-l:libcrypto.a", \
-  "-l:libnghttp2.a",\
-  "-l:libcares.a",  \
-  "-l:libpsl.a",    \
-  "-l:libnghttp3.a"
+#define LIBS_LIBARCHIVE RESOURCES"/libarchive/.libs"
+#define LIBS_ZLIB       RESOURCES"/zlib"
+#define STATIC_LIBS  \
+  "-l:libgit2.a",    \
+  "-l:libcurl.a",    \
+  "-l:libssl.a",     \
+  "-l:libcrypto.a",  \
+  "-l:libnghttp2.a", \
+  "-l:libcares.a",   \
+  "-l:libpsl.a",     \
+  "-l:libnghttp3.a", \
+  "-l:libarchive.a", \
+  "-l:libacl.a",     \
+  "-l:libz.a",       \
+  "-l:liblzma.a"
 
 i32 main(i32 argc, i8 **argv)
 {
   mkd("./build");
+
+  if (argc > 1)
+    ++argv;
 
   cmd( CC_PATH,
        CC,
@@ -49,14 +58,77 @@ i32 main(i32 argc, i8 **argv)
        "-I"INCLUDE_GIT2,
        "-L"INCLUDE_NGHTTP2,
        "-L"INCLUDE_NGHTTP3,
+       "-L"INCLUDE_LIBARCHIVE,
+       "-L"INCLUDE_ZLIB,
        "./src/main.c", "-o", "./build/spam",
        "-L"LIBS_GIT2,
        "-L"LIBS_NGHTTP2,
        "-L"LIBS_NGHTTP3,
+       "-L"LIBS_LIBARCHIVE,
+       "-L"LIBS_ZLIB,
        STATIC_LIBS,
-       "-lz",
-       "-lc",
        "-DCURL_STATIC" );
+
+  if (strcmp(*argv, "--build-tests") == 0)
+  {
+    cmd( CC_PATH,
+         CC,
+         CFLAGS,
+         "-I"INCLUDE_BETTERC,
+         "-L"INCLUDE_LIBARCHIVE,
+         "-L"INCLUDE_ZLIB,
+         "./test/untar.c", "-o", "./test/untar",
+         "-L"LIBS_LIBARCHIVE,
+         "-L"LIBS_ZLIB,
+         "-l:libarchive.a",
+         "-l:libacl.a",
+         "-l:libz.a",
+         "-l:liblzma.a" );
+
+    cmd( CC_PATH,
+         CC,
+         CFLAGS,
+         "-I"INCLUDE_BETTERC,
+         "./test/remove_extension.c", "-o", "./test/remove_extension" );
+  }
+  else if (strcmp(*argv, "--run-tests") == 0)
+  {
+    cmd( CC_PATH,
+         CC,
+         "-ggdb", "-Wall", "-Wextra",
+         "-I"INCLUDE_BETTERC,
+         "-L"INCLUDE_LIBARCHIVE,
+         "-L"INCLUDE_ZLIB,
+         "./test/untar.c", "-o", "./test/untar",
+         "-L"LIBS_LIBARCHIVE,
+         "-L"LIBS_ZLIB,
+         "-l:libarchive.a",
+         "-l:libacl.a",
+         "-l:libz.a",
+         "-l:liblzma.a" );
+
+    cmd( CC_PATH,
+         CC,
+         "-ggdb", "-Wall", "-Wextra",
+         "-I"INCLUDE_BETTERC,
+         "./test/remove_extension.c", "-o", "./test/remove_extension" );
+
+    cmd( CC_PATH,
+         CC,
+         "-ggdb", "-Wall", "-Wextra",
+         "-I"INCLUDE_BETTERC,
+         "./test/cmd_sh.c", "-o", "./test/cmd_sh" );
+
+    changedir( "test" );
+
+    BETTER_CLOG("nob", "Running Tests...");
+    BETTER_CLOG("nob", "Test 00: Untar Gzip");
+    cmd( "./untar",            "untar"      );
+    BETTER_CLOG("nob", "Test 01: Remove Extension");
+    cmd( "./remove_extension", "remove_extension" );
+    BETTER_CLOG("nob", "Test 02: CMD Shell");
+    cmd( "./cmd_sh", "cmd_sh" );
+  }
 
   return 0;
 }
