@@ -1,15 +1,6 @@
 #ifndef INSTRUCTIONS_H_INCLUDED
 #define INSTRUCTIONS_H_INCLUDED
 
-#define BAZ_BAR_FOO()      "^baz-bar/foo"                      \
-                           "!dev-util/urmom"                   \
-                           "+build/release"                    \
-                           ">> /bin/sh sh -c build/autogen.sh" \
-                           ">> /bin/sh sh -c configure"        \
-                           ">> /usr/bin/meson meson"           \
-                           ">> /usr/bin/ninja ninja"           \
-                           ">> /usr/bin/cmake cmake .."
-
 #define BUILD_TINYCC()     "^dev-compiler/tinycc"    \
                            ">> /bin/sh -c configure" \
                            ">> /usr/bin/make make -j12"
@@ -18,8 +9,8 @@
                            ":src"              \
                            ">> /usr/bin/make make -j12 GLFW_LINUX_ENABLE_WAYLAND=TRUE GLFW_LINUX_ENABLE_X11=FALSE PLATFORM=PLATFORM_DESKTOP"
 
-#define BUILD_QEMU()       "^dev-os/qemu"            \
-                           ">> /bin/sh sh configure" \
+#define BUILD_QEMU()       "^dev-os/qemu"                 \
+                           ">> /bin/sh sh -c ./configure" \
                            ">> /usr/bin/make make -j12"
 
 #define BUILD_CURL()       "^dev-network/curl"                             \
@@ -28,11 +19,18 @@
 
 #define BUILD_LIBARCHIVE() "^dev-archive/libarchive"           \
                            ">> /bin/sh sh -c build/autogen.sh" \
-                           ">> /bin/sh sh -c configure"        \
+                           ">> /bin/sh sh -c ./configure"      \
                            ">> /usr/bin/make make -j12"
 
 #define BUILD_KAKOUNE()    "^text-editor/kakoune" \
                            ">> /usr/bin/make make -j12"
+
+#define BUILD_FOOT()       "^emulator-terminal/foot" \
+                           "@bld/release"            \
+                           ".CFLAGS=-O3"             \
+                           ">> /usr/bin/meson meson --buildtype=release --prefix=/usr -Db_lto=true ../.." \
+                           ">> /usr/bin/ninja ninja"
+
 
 #define BUILD_LIBTORRENT() "^dev-network/libtorrent" \
                            "@build"                  \
@@ -41,7 +39,7 @@
 
 #define BUILD_LIBDEFLATE() "^dev-archive/libdeflate"   \
                            "+build"                    \
-                           ">> /usr/bin/cmake cmake ." \
-                           ">> /usr/bin/cmake cmake --build ."
+                           ">> /usr/bin/cmake cmake bulid" \
+                           ">> /usr/bin/cmake cmake --build build"
 
 #endif // INSTRUCTIONS_H_INCLUDED

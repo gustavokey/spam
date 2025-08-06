@@ -30,7 +30,7 @@ i32 copy_data(struct archive *ar, struct archive *aw)
   return 0;
 }
 
-u8 archive_untar(i8 *filename, i8 *filter)
+RCode archive_untar(i8 *filename, i8 *filter)
 {
   struct archive *a = NULL;
   struct archive *ext = NULL;
@@ -103,7 +103,7 @@ u8 archive_untar(i8 *filename, i8 *filter)
   return RC_SUCCESS;
 }
 
-u8 archive_routine(i8 *filename)
+RCode archive_routine(i8 *filename)
 {
   u8 rc = 0;
   i8 *ext = NULL;

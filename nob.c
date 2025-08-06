@@ -9,10 +9,10 @@
 #define CC_PATH "/usr/local/bin/"CC
 #endif // USE_GCC || USE_TCC
 
-#ifndef DEBUG_DISABLE
+#ifdef DEBUG_SYMBOLS
 #  define CFLAGS "-ggdb", "-Wall", "-Wextra", "-DDEBUG_TRACEBACK"
 #else
-#  define CFLAGS "-Wall", "-Wextra"
+#  define CFLAGS "-Wall", "-Wextra", "-DDEBUG_TRACEBACK"
 #endif // DEBUG_ENABLE
 
 
@@ -36,9 +36,9 @@
   "-l:libssl.a",     \
   "-l:libcrypto.a",  \
   "-l:libnghttp2.a", \
+  "-l:libnghttp3.a", \
   "-l:libcares.a",   \
   "-l:libpsl.a",     \
-  "-l:libnghttp3.a", \
   "-l:libarchive.a", \
   "-l:libacl.a",     \
   "-l:libz.a",       \
@@ -87,11 +87,23 @@ i32 main(i32 argc, i8 **argv)
 
     cmd( CC_PATH,
          CC,
-         CFLAGS,
+         "-ggdb", "-Wall", "-Wextra",
          "-I"INCLUDE_BETTERC,
          "./test/remove_extension.c", "-o", "./test/remove_extension" );
+
+    cmd( CC_PATH,
+         CC,
+         "-ggdb", "-Wall", "-Wextra",
+         "-I"INCLUDE_BETTERC,
+         "./test/cmd_sh.c", "-o", "./test/cmd_sh" );
+
+    cmd( CC_PATH,
+         CC,
+         "-ggdb", "-Wall", "-Wextra",
+         "-I"INCLUDE_BETTERC,
+         "./test/environment.c", "-o", "./test/environment" );
   }
-  else if (strcmp(*argv, "--run-tests") == 0)
+  else if (strcmp(*argv, "--run-tests") == 0) // TODO: Write a function to compile all '.c' files in a directory
   {
     cmd( CC_PATH,
          CC,
@@ -119,15 +131,27 @@ i32 main(i32 argc, i8 **argv)
          "-I"INCLUDE_BETTERC,
          "./test/cmd_sh.c", "-o", "./test/cmd_sh" );
 
+    cmd( CC_PATH,
+         CC,
+         "-ggdb", "-Wall", "-Wextra",
+         "-I"INCLUDE_BETTERC,
+         "./test/environment.c", "-o", "./test/environment" );
+
     changedir( "test" );
 
     BETTER_CLOG("nob", "Running Tests...");
+
     BETTER_CLOG("nob", "Test 00: Untar Gzip");
     cmd( "./untar",            "untar"      );
+
     BETTER_CLOG("nob", "Test 01: Remove Extension");
     cmd( "./remove_extension", "remove_extension" );
+
     BETTER_CLOG("nob", "Test 02: CMD Shell");
     cmd( "./cmd_sh", "cmd_sh" );
+
+    BETTER_CLOG("nob", "Test 03: Environment");
+    cmd( "./environment", "environment" );
   }
 
   return 0;

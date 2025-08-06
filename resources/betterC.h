@@ -174,6 +174,12 @@ void          file_append(char *path, char *data);
 long long int file_size(char *path);
 /////////////////////////////////////////////////////
 
+// :system
+#ifndef _WIN32
+void catenv(char *env, char *new);
+#endif // _WIN32
+/////////////////////////////////////////////////////
+
 // :nob.h
 int cmd_run(char *cmd[]);
 int cmd_run_str(char *cmd);
@@ -699,6 +705,42 @@ long long int file_size(char *path)
   fclose(f);
   return size;
 }
+/////////////////////////////////////////////////////
+//
+// @system
+//
+#ifndef _WIN32
+void catenv(char *env, char *new)
+{
+  char *old = NULL;
+  char *result = NULL;
+  long long int oldlen = 0;
+  long long int newlen = 0;
+
+  old = getenv(env);
+
+  if (old != NULL)
+  {
+    oldlen = strlen(old);
+    newlen = strlen(new);
+    result = alloca( sizeof(i8) * (oldlen + newlen + 2) );
+    memcpy(result, old, oldlen + 1);
+    *(result + oldlen) = ' ';
+    memcpy(result + oldlen + 1, new, newlen + 1);
+  }
+  else
+  {
+    newlen = strlen(new);
+    result = alloca( sizeof(i8) * (newlen + 1) );
+    memcpy(result, new, newlen + 1);
+  }
+
+  BETTER_CLOG("betterC", "Working environment: %s='%s'", env, result);
+
+  setenv(env, result, 1);
+}
+#endif // _WIN32
+
 /////////////////////////////////////////////////////
 //
 // @nob.h

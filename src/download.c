@@ -74,25 +74,20 @@ URLType pkgs_url_type(i8 *url, i64 size)
   return URLTYPE_HTTPS;
 }
 
-i8 *pkgs_get_url(i8 *repo, i8 *pkg)
+i8 *pkgs_find_url(i8 *repo, i8 *pkg)
 {
-  bool ispkg          = true;
   i8 *pkg_begin       = NULL;
   i8 *repo_begin      = NULL;
   i8 *url             = NULL;
-  i64 pkg_length      = 0;
-  i64 repo_pkg_length = 0;
 
   if (pkg == NULL)
   {
-    SPAMLOG("spam", "pkgs_get_url(%p, (i8 *)NULL) = \"?unknown?\"", repo);
+    SPAMLOG("spam", "pkgs_find_url(%p, (i8 *)NULL) = \"?unknown?\"", repo);
     return "?unknown?";
   }
 
   pkg_begin = pkg;
   repo_begin = repo;
-
-  pkg_length = strlen(pkg);
 
   while (*repo != '\0')
   {
@@ -100,35 +95,23 @@ i8 *pkgs_get_url(i8 *repo, i8 *pkg)
     {
       ++repo;
 
-      repo_pkg_length = strcindex(repo, ' ');
-
-      if (repo_pkg_length != pkg_length)
+      while (*repo == *pkg)
       {
-        repo += repo_pkg_length + 1;
+        ++pkg;
+        ++repo;
       }
-      else
+
+      if (*pkg == '\0' && *repo == ' ')
       {
-        while (*repo != ' ' && ispkg)
-        {
-          ispkg = *repo == *pkg ? true : false;
-
-          ++pkg;
-          ++repo;
-        }
-
+        ++repo;
+        url = repo;
         pkg = pkg_begin;
-
-        if (ispkg)
-        {
-          ++repo;
-          url = repo;
-          repo = repo_begin;
-          SPAMLOG("spam", "pkgs_get_url(%p, \"%s\") = (i8 *)%p", repo_begin, pkg_begin, repo);
-          return url;
-        }
+        repo = repo_begin;
+        SPAMLOG("spam", "pkgs_find_url(%p, \"%s\") = (i8 *)%p", repo_begin, pkg_begin, repo);
+        return url;
       }
 
-      ispkg = true;
+      pkg = pkg_begin;
     }
 
     ++repo;
@@ -138,7 +121,7 @@ i8 *pkgs_get_url(i8 *repo, i8 *pkg)
 
   (void)repo_begin; // pesky unused warning
 
-  SPAMLOG("spam", "pkgs_get_url(%p, \"%s\") = \"?unknown?\"", repo, pkg);
+  SPAMLOG("spam", "pkgs_find_url(%p, \"%s\") = \"?unknown?\"", repo, pkg);
 
   return "?unknown?";
 }
@@ -301,17 +284,17 @@ i32 pkgs_https_download(i8 *url, i8 *path)
   return 0;
 }
 
-u8 pkgs_download(i8 *filepath, string path, string repo, i8 *pkg, u8 *type)
+RCode pkgs_download(i8 *filepath, string path, string repo, i8 *pkg, u8 *type)
 {
   i8 rc       = 0;
   i64 szURL   = 0;
   i8 *pURL    = NULL;
   i8 *pURLend = NULL;
 
-  if (path.length >= FILEPATH_BUFFER + PACKAGE_NAME_BUFFER - 4)
+  if (path.length >= FILEPATH_BUFFER + NAME_BUFFER - 4)
     return RC_BUFFER_OVERFLOW;
 
-  pURL = pkgs_get_url(repo.ptr, pkg); // Retrieve ptr at the beginning of package url
+  pURL = pkgs_find_url(repo.ptr, pkg); // Retrieve ptr at the beginning of package url
 
   if (strcmp(pURL, "?unknown?") == 0)
   {

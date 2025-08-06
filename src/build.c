@@ -28,15 +28,15 @@ void build_instructions_unload(string builds)
   return;
 }
 
-u8 build_pkg(i8 *instructions, i8 *pkg)
+RCode build_pkg(i8 *instructions, i8 *pkg)
 {
-  i8 *instructions_begin = NULL;
   i8 *cmd_begin          = NULL;
   i8 *cmd_end            = NULL;
   i8 *fpkg               = NULL;
   bool done              = false;
 
-  instructions_begin = instructions;
+  if (instructions == NULL)
+    return RC_INSTRUCTIONS_NULL;
 
   fpkg = build_find_pkg(instructions, pkg);
 
@@ -44,6 +44,8 @@ u8 build_pkg(i8 *instructions, i8 *pkg)
     return RC_MISSING_PACKAGE_BUILD;
 
   build_should_mkdir(fpkg);
+
+  build_should_setenv(fpkg);
 
   while (!done)
   {
@@ -89,7 +91,7 @@ i8 *build_find_instructions(i8 *instructions, bool *done)
 
 void build_should_mkdir(i8 *instructions)
 {
-  i8 *directory = NULL; // @Note don't need to reset this pointer
+  i8 *directory = NULL; // @Note no need to reset this pointer
   i8 *directory_end = NULL;
 
   directory = instructions;
@@ -123,6 +125,38 @@ void build_should_mkdir(i8 *instructions)
 
     ++directory;
   }
+
+  return;
+}
+
+void build_should_setenv(i8 *instructions)
+{
+  i8 *env = NULL;
+  i8 *flag = NULL;
+  i8 *env_end = NULL;
+
+  env = instructions;
+
+  while (*env != '>' && *env != '\0')
+  {
+    if (*env == '.')
+    {
+      ++env;
+      env_end = strcreplace(env, '"', '\0');
+      flag = strcreplace(env, '=', '\0');
+
+      catenv(env, flag + 1);
+
+      *env_end = '"';
+      *flag = '=';
+
+      env += (env_end - env);
+    }
+
+    ++env;
+  }
+
+  return;
 }
 
 i8 *build_find_pkg(i8 *instructions, i8 *pkg)
@@ -130,7 +164,6 @@ i8 *build_find_pkg(i8 *instructions, i8 *pkg)
   i8 *ptr = NULL;
   i8 *pkg_begin = NULL;
   i8 *instructions_begin = NULL;
-  i8 *pkg_address = NULL;
 
   pkg_begin = pkg;
   instructions_begin = instructions;
@@ -165,17 +198,16 @@ i8 *build_find_pkg(i8 *instructions, i8 *pkg)
   return NULL;
 }
 
-u8 build_routine(string instructions, string repository, string homepath, i8 *filepath, i8 **pkgs)
+RCode build_routine(string instructions, string repository, string homepath, i8 *filepath, i8 **pkgs)
 {
   u8 rc = 0;
   u8 type = 0;
-  i8 *fpkg = NULL;
 
   rc = pkgs_download(filepath, homepath, repository, *pkgs, &type);
 
   if (rc != RC_SUCCESS)
   {
-    SPAMERROR("spam", "build_pkg((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
+    SPAMERROR("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
     return rc;
   }
 
@@ -201,7 +233,10 @@ u8 build_routine(string instructions, string repository, string homepath, i8 *fi
   }
 
   if (*(pkgs + 1) == NULL)
-    return RC_SUCCESS;
+  {
+    SPAMLOG("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
+    return rc;
+  }
 
   ++pkgs;
 
@@ -209,7 +244,7 @@ u8 build_routine(string instructions, string repository, string homepath, i8 *fi
 
   build_routine(instructions, repository, homepath, filepath, pkgs);
 
-  SPAMLOG("spam", "build_pkg((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
+  SPAMLOG("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
 
   return rc;
 }

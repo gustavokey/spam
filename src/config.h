@@ -2,22 +2,23 @@
 #define CONFIG_H_INCLUDED
 
 #ifdef DEBUG_TRACEBACK
-#  define SPAMLOG         BETTER_CLOG
-#  define SPAMERROR       BETTER_CERROR
-#  define SPAMTODO        BETTER_CTODO
+#  define SPAMLOG   BETTER_CLOG
+#  define SPAMERROR BETTER_CERROR
+#  define SPAMTODO  BETTER_CTODO
 #else
-#  define SPAMLOG(s, ...)  
+#  define SPAMLOG(s, ...)
 #  define SPAMERROR(s, ...)
-#  define SPAMTODO(s, ...) 
+#  define SPAMTODO(s, ...)
 #endif // DEBUG_TRACEBACK
 
-#define DEFAULT_BUFFER      256
-#define PACKAGE_NAME_BUFFER 32
-#define URL_BUFFER          128
-#define FILEPATH_BUFFER     288
+#define FILEPATH_BUFFER 256
+#define NAME_BUFFER     32
 
-#define BUILD_PATH    "Projects/Programming/C/spam/build"
 #define PACKAGES_PATH "Projects/Programming/C/spam/packages"
+#define REPOSITORIES_PATH "./src/repositories.h"
+#define INSTRUCTIONS_PATH "./src/instructions.h"
 
+#define RCode u8
+#define global static const
 
 #endif // CONFIG_H_INCLUDED
