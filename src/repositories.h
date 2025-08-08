@@ -11,7 +11,6 @@
                           "^dev-archive/libarchive https://github.com/libarchive/libarchive.git" \
                           "^emulator-terminal/foot https://codeberg.org/dnkl/foot.git"           \
                           "^text-editor/kakoune https://github.com/mawww/kakoune.git"            \
-                          "^www-browser/librewolf https://codeberg.org/librewolf/source.git"     \
                           "^dev-system/spam https://codeberg.org/m4ya/spam.git"
 
 #endif // REPOSITORIES_H_INCLUDED

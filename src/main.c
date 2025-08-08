@@ -187,7 +187,7 @@ i32 main(i32 argc, i8 **argv)
 
       ++argv;
 
-      packages = argv; // @Note explicitly say argv is
+      packages = argv; // @Note explicitly say what argv is
 
       if (packages == NULL)
       {
