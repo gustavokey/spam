@@ -1,7 +1,7 @@
 #define BETTER_C_ALL
 #include "betterC.h"
 
-void catenv(i8 *env, i8 *new)
+void test_catenv(i8 *env, i8 *new)
 {
   i8 *old = NULL;
   i8 *result = NULL;
@@ -30,13 +30,13 @@ i32 main(void)
 
   BETTER_CLOG("enviroment", "Old CFLAGS: %s", env);
 
-  catenv("CFLAGS", "-Wall -Wextra -ggdb -Wpedantic");
+  test_catenv("CFLAGS", "-Wall -Wextra -ggdb -Wpedantic");
 
   env = getenv("CFLAGS");
 
   BETTER_CLOG("enviroment", "New CFLAGS: %s", env);
 
-  BETTER_CLOG("enviroment", "RC: Succesful");
+  BETTER_CLOG("enviroment", "RC: Successful");
 
   return 0;
 }

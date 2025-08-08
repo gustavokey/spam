@@ -23,7 +23,8 @@ i32 main(void)
 
   BETTER_CLOG("remove_extension", "Running: restore '%s'", str_new_rw);
 
-  BETTER_CLOG("remove_extension", "RC: Succesful");
+  BETTER_CLOG("remove_extension", "RC: Successful");
 
   return 0;
 }
+
