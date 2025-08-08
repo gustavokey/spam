@@ -1,7 +1,7 @@
 #ifndef DOWNLOAD_C_INCLUDED
 #define DOWNLOAD_C_INCLUDED
 
-string pkgs_repo_load(i8 *repo)
+string pkgs_repository_load(i8 *repo)
 {
   string repository = {0};
 
@@ -9,33 +9,33 @@ string pkgs_repo_load(i8 *repo)
 
   if (repository.ptr == NULL)
   {
-    SPAMLOG("spam", "pkgs_repo_load((i8 *)%p) = (string){0}", repo);
+    SPAMLOG("spam", "pkgs_repository_load((i8 *)%p) = (string){0}", repo);
     repository = (string){ .ptr = "null", .length = 5 };
     return repository;
   }
 
-  SPAMLOG("spam", "pkgs_repo_load((i8 *)%p) = (string)%p", repo, &repository);
+  SPAMLOG("spam", "pkgs_repository_load((i8 *)%p) = (string)%p", repo, &repository);
 
   return repository;
 }
 
-void pkgs_repo_unload(string repo)
+void pkgs_repository_unload(string repo)
 {
-  free_string(repo);
+  string_free(repo);
 
-  SPAMLOG("spam", "pkgs_repo_unload((string)) = (void)");
+  SPAMLOG("spam", "pkgs_repository_unload((string)) = (void)");
 
   return;
 }
 
-string pkgs_repo_find(string repo, i8 *name)
+string pkgs_repository_find(string repo, i8 *name)
 {
   string repository = {0};
 
   repository.ptr    = strstr(repo.ptr, name);
   repository.length = strlen(repository.ptr);
 
-  SPAMLOG("spam", "pkgs_repo_find((string )%p, \"%s\") = (string)%p", &repo, name, &repository);
+  SPAMLOG("spam", "pkgs_repository_find((string )%p, \"%s\") = (string)%p", &repo, name, &repository);
 
   return repository;
 }
@@ -126,7 +126,51 @@ i8 *pkgs_find_url(i8 *repo, i8 *pkg)
   return "?unknown?";
 }
 
-i8 *pkgs_repo_spam_path(void)
+bool pkgs_is_valid(i8 *repo, i8 *pkg) // TODO: better name
+{
+  i8 *pkg_begin = NULL;
+  i8 *cursor    = NULL;
+
+  if (pkg == NULL)
+  {
+    SPAMLOG("spam", "pkgs_is_valid(%p, (i8 *)NULL) = false", repo);
+    return false;
+  }
+
+  pkg_begin = pkg;
+  cursor = repo;
+
+  while (*cursor != '\0')
+  {
+    if (*cursor == '^')
+    {
+      ++cursor;
+
+      while (*cursor == *pkg)
+      {
+        ++pkg;
+        ++cursor;
+      }
+
+      if (*pkg == '\0' && *cursor == ' ')
+      {
+        pkg = pkg_begin;
+        SPAMLOG("spam", "pkgs_is_valid(%p, \"%s\") = (i8 *)%p", repo, pkg_begin, cursor);
+        return true;
+      }
+
+      pkg = pkg_begin;
+    }
+
+    ++cursor;
+  }
+
+  SPAMLOG("spam", "pkgs_is_valid(%p, \"%s\") = false", repo, pkg);
+
+  return false;
+}
+
+i8 *pkgs_repository_path(void)
 {
   i8 *home = NULL;
   i8 *path = NULL;
@@ -137,7 +181,7 @@ i8 *pkgs_repo_spam_path(void)
 
   mkd(path);
 
-  SPAMLOG("spam", "pkgs_repo_spam_path(void) = \"%s\"", path);
+  SPAMLOG("spam", "pkgs_repository_path(void) = \"%s\"", path);
 
   return path;
 }

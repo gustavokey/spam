@@ -21,7 +21,7 @@ string build_instructions_load(i8 *path)
 
 void build_instructions_unload(string builds)
 {
-  free_string(builds);
+  string_free(builds);
 
   SPAMLOG("spam", "build_instructions_unload((string)) = (void)");
 
@@ -203,33 +203,36 @@ RCode build_routine(string instructions, string repository, string homepath, i8 
   u8 rc = 0;
   u8 type = 0;
 
-  rc = pkgs_download(filepath, homepath, repository, *pkgs, &type);
-
-  if (rc != RC_SUCCESS)
+  if (strcmp(*pkgs, rcodes[RC_PACKAGE_UNKNOWN]) != 0)
   {
-    SPAMERROR("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
-    return rc;
-  }
+    rc = pkgs_download(filepath, homepath, repository, *pkgs, &type);
 
-  if (filepath == NULL)
-    return RC_REPOSITORY_NULL;
+    if (rc != RC_SUCCESS)
+    {
+      SPAMERROR("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
+      return rc;
+    }
 
-  if (type == URLTYPE_HTTPS)
-  {
-    changedir(homepath.ptr);
-    archive_routine(filepath + homepath.length + 1);
-    strnoext2(filepath + homepath.length + 1, 2);
-    changedir(filepath);
-  }
-  else
-    changedir(filepath);
+    if (filepath == NULL)
+      return RC_REPOSITORY_NULL;
 
-  rc = build_pkg(instructions.ptr, *pkgs);
+    if (type == URLTYPE_HTTPS)
+    {
+      changedir(homepath.ptr);
+      untar_routine(filepath + homepath.length + 1);
+      strnoext2(filepath + homepath.length + 1, 2);
+      changedir(filepath);
+    }
+    else
+      changedir(filepath);
 
-  if (rc != RC_SUCCESS)
-  {
-    SPAMERROR("spam", "build_pkg((i8 *)%p, \"%s\") = %d", instructions.ptr, *pkgs, rc);
-    return rc;
+    rc = build_pkg(instructions.ptr, *pkgs);
+
+    if (rc != RC_SUCCESS)
+    {
+      SPAMERROR("spam", "build_pkg((i8 *)%p, \"%s\") = %d", instructions.ptr, *pkgs, rc);
+      return rc;
+    }
   }
 
   if (*(pkgs + 1) == NULL)

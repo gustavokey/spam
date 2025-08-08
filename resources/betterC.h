@@ -26,12 +26,12 @@
 #  define  CHDIR _chdir
 #else
 #  include <unistd.h>
+#  include <fcntl.h>
 #  include <sys/wait.h>
 #  include <sys/stat.h>
-#  include <sys/random.h>
 #  ifndef BETTER_C_ASSERT
 #    include <assert.h>
-#  endif
+#  endif // BETTER_C_ASSERT
 #  define MKDIR(p) mkdir(p, 0777)
 #  define CHDIR chdir
 #endif // WIN32 | UNIX
@@ -112,16 +112,22 @@ typedef unsigned long int uptr;
     } while (0)
 
 // :macros
-#define asm(...) __asm__(__VA_ARGS__);
+#define asm __asm__
 
-#define str(s)           strnew(s)
-#define strs(...)        strsnew(__VA_ARGS__, NULL)
-#define fmt(s, ...)      strfmt(s, __VA_ARGS__, NULL)
-#define mkd(...)         mkdirs((char *[]){ __VA_ARGS__, NULL })
-#define cmd(...)         cmd_run((char *[]){ __VA_ARGS__, NULL })
-#define da_free(da)      free((da).items)
-#define free_string(da)  free((void *)(da).ptr)
-#define free_strings(da) free((da).items)
+#define __btrC_syscall4(rc, reg0, reg1, reg2, reg3) \
+  asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3) : "rcx", "r11", "memory")
+
+#define __btrC_syscall5(rc, reg0, reg1, reg2, reg3, reg4) \
+	 asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3), "r"(reg4): "rcx", "r11", "memory")
+
+#define Str(s)          strnew(s)
+#define Strs(...)       strsnew(__VA_ARGS__, NULL)
+#define fmt(s, ...)     strfmt(s, __VA_ARGS__, NULL)
+#define mkd(...)        mkdirs((char *[]){ __VA_ARGS__, NULL })
+#define cmd(...)        cmd_run((char *[]){ __VA_ARGS__, NULL })
+#define da_free(da)     free((da).items)
+#define string_free(s)  free((void *)(s).ptr)
+#define strings_free(s) free((s).items)
 #ifdef BETTER_C_ASSERT
 #  define assert(x) ((void)((x) || (__assert_fail(#x, __FILE__, __LINE__, __func__),0)))
 #endif
@@ -137,6 +143,29 @@ typedef struct strings {
   unsigned long long int count;
   unsigned long long int capacity;
 } strings;
+
+typedef struct btrC_files {
+    char **paths;
+    unsigned int count;
+    unsigned int capacity;
+} btrC_files;
+
+typedef struct btrC_dirstream {
+  int tell;
+  int fd;
+  int buf_pos;
+  int buf_end;
+  volatile int lock[1];
+  char buf[2048];
+} btrC_dirstream;
+
+typedef struct btrC_dirent {
+	unsigned int d_ino;
+	int d_off;
+	unsigned short d_reclen;
+	unsigned char d_type;
+	char d_name[256];
+} btrC_dirent;
 
 // :math
 double   f64sing(double n);
@@ -164,19 +193,24 @@ void     strsfree(char **s);
 /////////////////////////////////////////////////////
 
 // :fs
-void          mkdir_check(char *dir);
-void          mkdirs(char **dirs);
-bool          changedir(char *dir);
-string        file_string(char *path);
-int           file_print(char *path);
-void          file_write(char *path, char *data);
-void          file_append(char *path, char *data);
-long long int file_size(char *path);
+void            mkdir_check(char *dir);
+void            mkdirs(char **dirs);
+bool            changedir(char *dir);
+string          file_string(char *path);
+int             file_print(char *path);
+void            file_write(char *path, char *data);
+void            file_append(char *path, char *data);
+long long int   file_size(char *path);
+bool            file_copy(char *base, char **srcs);
+btrC_dirstream* file_opendir(char *path);
+int             file_closedir(btrC_dirstream *dir);
 /////////////////////////////////////////////////////
 
 // :system
 #ifndef _WIN32
 void catenv(char *env, char *new);
+static __inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3);
+static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4);
 #endif // _WIN32
 /////////////////////////////////////////////////////
 
@@ -186,17 +220,11 @@ int cmd_run_str(char *cmd);
 /////////////////////////////////////////////////////
 
 // :misc
-void vnfree(unsigned char n, ...);
+void vnfree(unsigned int n, ...);
 
 #ifdef BETTER_C_ASSERT
   void __assert_fail(const char *expr, const char *file, int line, const char *func);
 #endif
-
-// TODO: keygen for Windows
-#ifndef _WIN32
-int keygen(char *buffer, int size);
-#endif // _WIN32
-/////////////////////////////////////////////////////
 
 #ifdef BETTER_C_IMPLEMENTATION
 /////////////////////////////////////////////////////
@@ -577,7 +605,7 @@ void strsfree(char **s)
   while(*s != NULL)
   {
     free(*s);
-    *s == NULL;
+    *s = NULL;
     ++s;
   }
 
@@ -669,6 +697,7 @@ void file_append(char *path, char *data)
   fclose(f);
 }
 
+// @Note heap allocation
 string file_string(char *path)
 {
   FILE *f;
@@ -705,6 +734,142 @@ long long int file_size(char *path)
   fclose(f);
   return size;
 }
+
+bool file_copy(char *base, char **srcs)
+{
+  char **files = NULL;
+  char full[1024] = {0};
+  char *finaldir = NULL;
+  long long int base_length = 0;
+  long long int files_length = 0;
+  string content = {0};
+
+  base_length = strlen(base);
+  files = srcs;
+
+  memcpy(full, base, sizeof(char) * (base_length + 1));
+  *(full + base_length) = '/';
+
+  while (*files != NULL)
+  {
+    files_length = strlen(*files);
+
+    if (base_length + files_length + 4 >= 1024)
+    {
+      BETTER_CERROR("betterC", "Stack Overflow: file_copy() => base_length + files_length + 4 >= 1024");
+      return false;
+    }
+
+    memcpy(full + base_length + 1, *files, sizeof(char) * (files_length + 1));
+
+    finaldir = strrchr(full, '/');
+    *finaldir = '\0';
+    mkdirs((char *[]){ full, NULL });
+    *finaldir = '/';
+
+    content = file_string(*files);
+    file_write(full, content.ptr);
+
+    memset(content.ptr, 0, sizeof(char) * content.length);
+    string_free(content);
+
+    BETTER_CLOG("betterC", "'%s' -> '%s'", *files, full);
+
+    ++files;
+  }
+
+  return true;
+}
+
+btrC_dirstream *file_opendir(char *path)
+{
+  int fd;
+  btrC_dirstream *dir;
+
+  fd = open(path, O_RDONLY|O_DIRECTORY|O_CLOEXEC);
+
+  if (fd < 0)
+  {
+    BETTER_CERROR("betterC", "Failed to open directory");
+    return 0;
+  }
+
+  dir = calloc(1, sizeof *dir);
+
+  dir->fd = fd;
+
+  return dir;
+}
+
+btrC_dirent *file_readdir(btrC_dirstream *directory)
+{
+  int length = 0;
+  btrC_dirent *entity;
+	
+  if (directory->buf_pos >= directory->buf_end)
+  {
+    __btrC_syscall4(length, 217, directory->fd, directory->buf, sizeof(directory->buf));
+
+    if (length <= 0)
+      return NULL;
+
+    directory->buf_end = length;
+    directory->buf_pos = 0;
+  }
+
+  entity = (void *)(directory->buf + directory->buf_pos);
+  directory->buf_pos += entity->d_reclen;
+  directory->tell = entity->d_off;
+
+	return entity;
+}
+
+btrC_files file_loadfiles(char *path)
+{
+  unsigned int counter = 0;
+  btrC_dirent *entity = NULL;
+  btrC_dirstream *dir = NULL;
+  btrC_files fs = {0};
+
+  dir = file_opendir(path);
+
+  if (dir != NULL)
+  {
+    while ((entity = file_readdir(dir)) != NULL)
+      if ((strcmp(entity->d_name, ".") != 0) && (strcmp(entity->d_name, "..") != 0))
+        ++counter;
+
+    fs.capacity = counter;
+    fs.paths = (char **)malloc(sizeof(char *) * fs.capacity);
+
+    for (unsigned int i = 0; i < fs.capacity; i++)
+      fs.paths[i] = (char *)malloc(sizeof(char) * 2048);
+
+    file_closedir(dir);
+
+    // TODO: file_scandir()
+    // file_scandir(path, &fs);
+
+    if (fs.count != fs.capacity)
+      printf("Read files count do not match capacity allocated\n");
+  }
+  else
+    printf("[temp] Failed to open\n");
+
+  return fs;
+}
+
+// TODO: file_scandir()
+
+int file_closedir(btrC_dirstream *dir)
+{
+  int rc = 0;
+
+  rc = close(dir->fd);
+  free(dir);
+
+  return rc;
+}
 /////////////////////////////////////////////////////
 //
 // @system
@@ -738,6 +903,20 @@ void catenv(char *env, char *new)
   BETTER_CLOG("betterC", "Working environment: %s='%s'", env, result);
 
   setenv(env, result, 1);
+}
+
+static __inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3)
+{
+  unsigned long ret = 0;
+  __btrC_syscall4(ret, reg0, reg1, reg2, reg3);
+  return ret;
+}
+
+static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4)
+{
+  unsigned long ret = 0;
+  __btrC_syscall5(ret, reg0, reg1, reg2, reg3, reg4);
+  return ret;
 }
 #endif // _WIN32
 
@@ -874,7 +1053,7 @@ int cmd_run_str(char *cmd)
 // @misc
 //
 
-void vnfree(unsigned char n, ...)
+void vnfree(unsigned int n, ...)
 {
   va_list args;
   va_start(args, n);
@@ -890,25 +1069,6 @@ void __assert_fail(const char *expr, const char *file, int line, const char *fun
   abort();
 }
 #endif
-
-#ifndef _WIN32
-int keygen(char *buffer, int size)
-{
-  if (size <= 0) return -1;
-
-  const char chars[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  int chars_size = sizeof(chars) / sizeof(chars[0]);
-
-  for (int i = 0; i < size; ++i)
-  {
-    char temp[1];
-    getrandom(temp, 1, GRND_RANDOM);
-    buffer[i] = chars[(unsigned char)temp[0] % (chars_size - 1)];
-    buffer[i + 1] = '\0';
-  }
-  return 0;
-}
-#endif    // _WIN32
 #endif   // BETTER_C_IMPLEMENTATION
 #endif  // _BETTER_C_H
 

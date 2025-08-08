@@ -46,112 +46,135 @@
 
 i32 main(i32 argc, i8 **argv)
 {
-  mkd("./build");
-
   if (argc > 1)
     ++argv;
 
-  cmd( CC_PATH,
-       CC,
-       CFLAGS,
-       "-I"INCLUDE_BETTERC,
-       "-I"INCLUDE_GIT2,
-       "-L"INCLUDE_NGHTTP2,
-       "-L"INCLUDE_NGHTTP3,
-       "-L"INCLUDE_LIBARCHIVE,
-       "-L"INCLUDE_ZLIB,
-       "./src/main.c", "-o", "./build/spam",
-       "-L"LIBS_GIT2,
-       "-L"LIBS_NGHTTP2,
-       "-L"LIBS_NGHTTP3,
-       "-L"LIBS_LIBARCHIVE,
-       "-L"LIBS_ZLIB,
-       STATIC_LIBS,
-       "-DCURL_STATIC" );
-
-  if (strcmp(*argv, "--build-tests") == 0)
+  if (strcmp(*argv, "--no-rebuild") != 0)
   {
+    cmd( CC_PATH, CC, "nob.c", "-o", "nob" );
+    cmd( "./nob", "nob", "--no-rebuild", *(argv) );
+  }
+  else
+  {
+    mkd("./build");
+
     cmd( CC_PATH,
          CC,
          CFLAGS,
          "-I"INCLUDE_BETTERC,
+         "-I"INCLUDE_GIT2,
+         "-L"INCLUDE_NGHTTP2,
+         "-L"INCLUDE_NGHTTP3,
          "-L"INCLUDE_LIBARCHIVE,
          "-L"INCLUDE_ZLIB,
-         "./test/untar.c", "-o", "./test/untar",
+         "./src/main.c", "-o", "./build/spam",
+         "-L"LIBS_GIT2,
+         "-L"LIBS_NGHTTP2,
+         "-L"LIBS_NGHTTP3,
          "-L"LIBS_LIBARCHIVE,
          "-L"LIBS_ZLIB,
-         "-l:libarchive.a",
-         "-l:libacl.a",
-         "-l:libz.a",
-         "-l:liblzma.a" );
+         STATIC_LIBS,
+         "-DCURL_STATIC" );
 
-    cmd( CC_PATH,
-         CC,
-         "-ggdb", "-Wall", "-Wextra",
-         "-I"INCLUDE_BETTERC,
-         "./test/remove_extension.c", "-o", "./test/remove_extension" );
+    if (argc > 2)
+    {
+      ++argv;
 
-    cmd( CC_PATH,
-         CC,
-         "-ggdb", "-Wall", "-Wextra",
-         "-I"INCLUDE_BETTERC,
-         "./test/cmd_sh.c", "-o", "./test/cmd_sh" );
+      if (strcmp(*argv, "--build-tests") == 0)
+      {
+        cmd( CC_PATH,
+             CC,
+             CFLAGS,
+             "-I"INCLUDE_BETTERC,
+             "-L"INCLUDE_LIBARCHIVE,
+             "-L"INCLUDE_ZLIB,
+             "./test/untar.c", "-o", "./test/untar",
+             "-L"LIBS_LIBARCHIVE,
+             "-L"LIBS_ZLIB,
+             "-l:libarchive.a",
+             "-l:libacl.a",
+             "-l:libz.a",
+             "-l:liblzma.a" );
 
-    cmd( CC_PATH,
-         CC,
-         "-ggdb", "-Wall", "-Wextra",
-         "-I"INCLUDE_BETTERC,
-         "./test/environment.c", "-o", "./test/environment" );
-  }
-  else if (strcmp(*argv, "--run-tests") == 0) // TODO: Write a function to compile all '.c' files in a directory
-  {
-    cmd( CC_PATH,
-         CC,
-         "-ggdb", "-Wall", "-Wextra",
-         "-I"INCLUDE_BETTERC,
-         "-L"INCLUDE_LIBARCHIVE,
-         "-L"INCLUDE_ZLIB,
-         "./test/untar.c", "-o", "./test/untar",
-         "-L"LIBS_LIBARCHIVE,
-         "-L"LIBS_ZLIB,
-         "-l:libarchive.a",
-         "-l:libacl.a",
-         "-l:libz.a",
-         "-l:liblzma.a" );
+        cmd( CC_PATH,
+             CC,
+             "-ggdb", "-Wall", "-Wextra",
+             "-I"INCLUDE_BETTERC,
+             "./test/remove_extension.c", "-o", "./test/remove_extension" );
 
-    cmd( CC_PATH,
-         CC,
-         "-ggdb", "-Wall", "-Wextra",
-         "-I"INCLUDE_BETTERC,
-         "./test/remove_extension.c", "-o", "./test/remove_extension" );
+        cmd( CC_PATH,
+             CC,
+             "-ggdb", "-Wall", "-Wextra",
+             "-I"INCLUDE_BETTERC,
+             "./test/cmd_sh.c", "-o", "./test/cmd_sh" );
 
-    cmd( CC_PATH,
-         CC,
-         "-ggdb", "-Wall", "-Wextra",
-         "-I"INCLUDE_BETTERC,
-         "./test/cmd_sh.c", "-o", "./test/cmd_sh" );
+        cmd( CC_PATH,
+             CC,
+             "-ggdb", "-Wall", "-Wextra",
+             "-I"INCLUDE_BETTERC,
+             "./test/environment.c", "-o", "./test/environment" );
+      }
+      else if (strcmp(*argv, "--run-tests") == 0)
+      {
+        cmd( CC_PATH,
+             CC,
+             "-ggdb", "-Wall", "-Wextra",
+             "-I"INCLUDE_BETTERC,
+             "-L"INCLUDE_LIBARCHIVE,
+             "-L"INCLUDE_ZLIB,
+             "./test/untar.c", "-o", "./test/untar",
+             "-L"LIBS_LIBARCHIVE,
+             "-L"LIBS_ZLIB,
+             "-l:libarchive.a",
+             "-l:libacl.a",
+             "-l:libz.a",
+             "-l:liblzma.a" );
 
-    cmd( CC_PATH,
-         CC,
-         "-ggdb", "-Wall", "-Wextra",
-         "-I"INCLUDE_BETTERC,
-         "./test/environment.c", "-o", "./test/environment" );
+        cmd( CC_PATH,
+             CC,
+             "-ggdb", "-Wall", "-Wextra",
+             "-I"INCLUDE_BETTERC,
+             "./test/remove_extension.c", "-o", "./test/remove_extension" );
 
-    changedir( "test" );
+        cmd( CC_PATH,
+             CC,
+             "-ggdb", "-Wall", "-Wextra",
+             "-I"INCLUDE_BETTERC,
+             "./test/cmd_sh.c", "-o", "./test/cmd_sh" );
 
-    BETTER_CLOG("nob", "Running Tests...");
+        cmd( CC_PATH,
+             CC,
+             "-ggdb", "-Wall", "-Wextra",
+             "-I"INCLUDE_BETTERC,
+             "./test/environment.c", "-o", "./test/environment" );
 
-    BETTER_CLOG("nob", "Test 00: Untar Gzip");
-    cmd( "./untar",            "untar"      );
+        changedir( "test" );
 
-    BETTER_CLOG("nob", "Test 01: Remove Extension");
-    cmd( "./remove_extension", "remove_extension" );
+        BETTER_CLOG("nob", "Running Tests...");
 
-    BETTER_CLOG("nob", "Test 02: CMD Shell");
-    cmd( "./cmd_sh", "cmd_sh" );
+        BETTER_CLOG("nob", "Test 00: Untar Gzip...");
+        cmd( "./untar", "untar" );
 
-    BETTER_CLOG("nob", "Test 03: Environment");
-    cmd( "./environment", "environment" );
+        BETTER_CLOG("nob", "Test 01: Remove Extension...");
+        cmd( "./remove_extension", "remove_extension" );
+
+        BETTER_CLOG("nob", "Test 02: CMD Shell...");
+        cmd( "./cmd_sh", "cmd_sh" );
+
+        BETTER_CLOG("nob", "Test 03: Environment...");
+        cmd( "./environment", "environment" );
+      }
+      else if (strcmp(*argv, "--update-git") == 0)
+      {
+        cmd( CC_PATH, CC, "git/update.c", "-o", "git/update" );
+        cmd( "git/update", "update" );
+
+        changedir("git/spam");
+        cmd( "/usr/bin/git", "git", "add", "." );
+        cmd( "/usr/bin/git", "git", "commit", "-m", "'update'" );
+        cmd( "/usr/bin/git", "git", "push" );
+      }
+    }
   }
 
   return 0;

@@ -5,7 +5,7 @@
 
 #include "archive.h"
 
-#include "config.h"
+#include "common.h"
 
 #include "download.h"
 #include "clone.h"
@@ -13,14 +13,6 @@
 #include "build.h"
 
 #include <sys/acl.h>
-
-void help(void)
-{
-  printf("Usage: | spam [ -a ] package-name" "\n");
-  printf("       | spam [ -l ]"              "\n");
-  printf("       | spam [ --sync | -l ]"     "\n");
-  return;
-}
 
 enum ArgumentOptions {
   OPTION_ASK,
@@ -37,6 +29,7 @@ enum ReturnCodes {
   RC_ARGV1_NULL,
   RC_ARGV_UNKNOWN,
   RC_PACKAGE_NULL,
+  RC_PACKAGE_UNKNOWN,
   RC_REPOSITORY_NULL,
   RC_INSTRUCTIONS_NULL,
   RC_MISSING_PACKAGE_BUILD,
@@ -64,6 +57,7 @@ global i8 *rcodes[] = {
   [RC_ARGV1_NULL]            = "RC_ARGV1_NULL",
   [RC_ARGV_UNKNOWN]          = "RC_ARGV_UNKNOWN",
   [RC_PACKAGE_NULL]          = "RC_PACKAGE_NULL",
+  [RC_PACKAGE_UNKNOWN]       = "RC_PACKAGE_UNKNOWN",
   [RC_REPOSITORY_NULL]       = "RC_REPOSITORY_NULL",
   [RC_INSTRUCTIONS_NULL]     = "RC_INSTRUCTIONS_NULL",
   [RC_MISSING_PACKAGE_BUILD] = "RC_MISSING_PACKAGE_BUILD",
@@ -76,10 +70,51 @@ global i8 *rcodes[] = {
   [RC_UNKNOWN_ERROR]         = "RC_UNKNOWN_ERROR",
 };
 
+void validate_packages(i8 *repository, i8 **pkgs)
+{
+  i8 **cursor = NULL;
+  bool found = false;
+
+  cursor = pkgs;
+
+  while (*cursor != NULL)
+  {
+    found = pkgs_is_valid(repository, *cursor);
+
+    if (!found)
+      *cursor = (i8 *)rcodes[RC_PACKAGE_UNKNOWN];
+
+    ++cursor;
+  }
+  cursor = pkgs;
+
+  printf("====[ System's Package Manager ]===============================================================..." "\n");
+  printf("\n");
+  printf("Selected packages:\n");
+  while (*cursor != NULL)
+  {
+    if (strcmp(*cursor, rcodes[RC_PACKAGE_UNKNOWN]) != 0)
+      printf("  >> %s\n", *cursor);
+
+    ++cursor;
+  }
+  printf("\n");
+  printf("===============================================================================================..." "\n");
+}
+
+void help(void)
+{
+  printf("Usage: Build Packages         | spam [ -a ] package-name ..." "\n");
+  printf("       Available Packages     | spam [ -l ]"                  "\n");
+  printf("       Synchronize Repository | spam [ --sync | -l ]"         "\n");
+  return;
+}
+
 i32 main(i32 argc, i8 **argv)
 {
   bool arg               = false;
   u8   rc                = 0;
+  u8   in                = 0;
   i8   sel               = 0;
   i8   *flag             = NULL;
   i8   **packages        = NULL;
@@ -109,61 +144,69 @@ i32 main(i32 argc, i8 **argv)
     { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_ARGV_UNKNOWN]); help(); return RC_ARGV_UNKNOWN; }
 // ===============================================================================================================================...
 
-  printf("====[ System's Package Manager ]===============================================================..." "\n");
+  homepath = Str( pkgs_repository_path() );
 
-  homepath = str( pkgs_repo_spam_path() );
-
-  repository = pkgs_repo_load(REPOSITORIES_PATH); // TODO: relative path to absolute
+  repository = pkgs_repository_load(REPOSITORIES_PATH); // TODO: relative path to absolute
 
   instructions = build_instructions_load(INSTRUCTIONS_PATH);
 
-  repository_begin = repository.ptr;
-
   if (repository.ptr == NULL)
     { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]); return RC_REPOSITORY_NULL; }
+
+  if (instructions.ptr == NULL)
+    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]); return RC_REPOSITORY_NULL; }
+
+
+  repository_begin = repository.ptr;
 
   SPAMLOG("spam", "main(%d, (i8 **)%p)", argc, argv);
 
   switch (sel)
   {
-    case OPTION_LIST:
+    case OPTION_LIST: {
       printf("%s\n", repository.ptr);
+    } break;
+    case OPTION_SYNC: {
+      SPAMTODO("spam", "Synchronize 'repositories.h'");
+    } break;
+    case OPTION_ASK: {
+      ++argv;
 
-      break;
-    case OPTION_SYNC:
-      SPAMTODO("spam", "Sync 'repositories.h'");
-
-      break;
-    case OPTION_ASK:
-      SPAMTODO("spam", "build dependencies");
-      SPAMTODO("spam", "ask user confirmation");
-
-      packages = argv + 1;
+      packages = argv; // @Note where argv points now
 
       if (packages == NULL)
       {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
+        SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
         rc = RC_PACKAGE_NULL;
         break;
       }
+
+      validate_packages(repository.ptr, packages);
+
+      while (in != 'y' && in != 'Y' && in != 'n')
+      {
+        printf("Would you like to build these packages? [Y/n] ");
+        in = fgetc(stdin);
+      }
+
+      if (in == 'n')
+        break;
 
       rc = build_routine(instructions, repository, homepath, filepath, packages);
 
       if (rc != RC_SUCCESS)
       {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
+        SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
         return rc;
       }
-
-      break;
-    default:
+    } break;
+    default: {
       SPAMERROR("spam", "Unknown error");
-      break;
+     } break;
   }
 
   repository.ptr = repository_begin;
-
-  pkgs_repo_unload(repository);
+  pkgs_repository_unload(repository);
   build_instructions_unload(instructions);
 
   return rc;

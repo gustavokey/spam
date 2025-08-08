@@ -1,7 +1,7 @@
 #ifndef UNTAR_C_INCLUDED
 #define UNTAR_C_INCLUDED
 
-i32 copy_data(struct archive *ar, struct archive *aw)
+i32 untar_archive_copydata(struct archive *ar, struct archive *aw)
 {
   const void *buff = NULL;
   i64 offset = 0;
@@ -30,7 +30,7 @@ i32 copy_data(struct archive *ar, struct archive *aw)
   return 0;
 }
 
-RCode archive_untar(i8 *filename, i8 *filter)
+RCode untar_archive(i8 *filename, i8 *filter)
 {
   struct archive *a = NULL;
   struct archive *ext = NULL;
@@ -80,7 +80,7 @@ RCode archive_untar(i8 *filename, i8 *filter)
 
     else
     {
-      copy_data(a, ext);
+      untar_archive_copydata(a, ext);
       r = archive_write_finish_entry(ext);
 
       if (r != ARCHIVE_OK)
@@ -103,7 +103,7 @@ RCode archive_untar(i8 *filename, i8 *filter)
   return RC_SUCCESS;
 }
 
-RCode archive_routine(i8 *filename)
+RCode untar_routine(i8 *filename)
 {
   u8 rc = 0;
   i8 *ext = NULL;
@@ -111,9 +111,9 @@ RCode archive_routine(i8 *filename)
   ext = strrchr(filename, '.') - 4;
 
   if (strcmp(ext, ".tar.xz") == 0)
-    rc = archive_untar(filename, "xz");
+    rc = untar_archive(filename, "xz");
   else if (strcmp(ext, ".tar.gz") == 0)
-    rc = archive_untar(filename, "gz");
+    rc = untar_archive(filename, "gz");
 
   return rc;
 }

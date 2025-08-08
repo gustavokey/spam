@@ -13,8 +13,8 @@
                            ">> /bin/sh sh -c ./configure" \
                            ">> /usr/bin/make make -j12"
 
-#define BUILD_CURL()       "^dev-network/curl"                             \
-                           ">> /bin/sh sh -c './configure --with-openssl'" \
+#define BUILD_CURL()       "^dev-network/curl" \
+                           ">> /bin/sh sh -c './configure --with-openssl --disabled-shared'" \
                            ">> /usr/bin/make make -j12"
 
 #define BUILD_LIBARCHIVE() "^dev-archive/libarchive"           \
@@ -37,8 +37,8 @@
                            ">> /usr/bin/cmake cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=14 -G Ninja .. -Dstatic_runtime=ON -DBUILD_SHARED_LIBS=OFF" \
                            ">> /usr/bin/ninja ninja"
 
-#define BUILD_LIBDEFLATE() "^dev-archive/libdeflate"   \
-                           "+build"                    \
+#define BUILD_LIBDEFLATE() "^dev-archive/libdeflate"       \
+                           "+build"                        \
                            ">> /usr/bin/cmake cmake bulid" \
                            ">> /usr/bin/cmake cmake --build build"
 
