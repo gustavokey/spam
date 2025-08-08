@@ -42,4 +42,8 @@
                            ">> /usr/bin/cmake cmake bulid" \
                            ">> /usr/bin/cmake cmake --build build"
 
+#define BUILD_SPAM()      "^dev-system/spam"               \
+                          ">> /usr/bin/cc cc nob.c -o nob" \
+                          ">> ./nob nob"
+
 #endif // INSTRUCTIONS_H_INCLUDED

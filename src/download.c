@@ -155,7 +155,7 @@ bool pkgs_is_valid(i8 *repo, i8 *pkg) // TODO: better name
       if (*pkg == '\0' && *cursor == ' ')
       {
         pkg = pkg_begin;
-        SPAMLOG("spam", "pkgs_is_valid(%p, \"%s\") = (i8 *)%p", repo, pkg_begin, cursor);
+        SPAMLOG("spam", "pkgs_is_valid(%p, \"%s\") = true", repo, pkg_begin);
         return true;
       }
 
