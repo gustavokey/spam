@@ -17,4 +17,4 @@ Build dependencies:
   - liblzma
 
 Runtime dependencies:
-  (static)
+  - (static)
