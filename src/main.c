@@ -158,7 +158,14 @@ i32 main(i32 argc, i8 **argv)
   switch (sel)
   {
     case OPTION_LIST: {
-      printf("%s\n", repository.ptr);
+      if (repository.length < 1)
+      {
+        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]);
+        SPAMLOG("spam", "You should '--sync' before building.");
+        return RC_REPOSITORY_NULL;
+      }
+      else
+        printf("%s\n", repository.ptr);
     } break;
     case OPTION_SYNC: {
       pathbase = fmt("%s/"SPAM_PATH, getenv("HOME"));
@@ -174,14 +181,14 @@ i32 main(i32 argc, i8 **argv)
       if (repository.length < 1)
       {
         SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]);
-        SPAMLOG("spam", "You should '--sync' before running");
+        SPAMLOG("spam", "You should '--sync' before building.");
         return RC_REPOSITORY_NULL;
       }
 
       if (instructions.length < 1)
       {
         SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_INSTRUCTIONS_NULL]);
-        SPAMLOG("spam", "You should '--sync' before running");
+        SPAMLOG("spam", "You should '--sync' before building.");
         return RC_INSTRUCTIONS_NULL;
       }
 
