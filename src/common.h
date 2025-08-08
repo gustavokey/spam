@@ -14,9 +14,10 @@
 #define FILEPATH_BUFFER 256
 #define NAME_BUFFER     32
 
-#define PACKAGES_PATH "Projects/Programming/C/spam/packages"
-#define REPOSITORIES_PATH "./src/repositories.h"
-#define INSTRUCTIONS_PATH "./src/instructions.h"
+#define SPAM_PATH         ".local/share/spam"
+#define PACKAGES_PATH     SPAM_PATH"/packages"
+#define REPOSITORIES_PATH SPAM_PATH"/src/repositories.h"
+#define INSTRUCTIONS_PATH SPAM_PATH"/src/instructions.h"
 
 #define RCode u8
 #define global static const

@@ -1,22 +1,24 @@
 #ifndef BUILD_C_INCLUDED
 #define BUILD_C_INCLUDED
 
-string build_instructions_load(i8 *path)
+string build_instructions_load(void)
 {
-  string builds = {0};
+  string instructions = {0};
+  i8 *home = NULL;
 
-  builds = file_string(path);
+  home = getenv("HOME");
 
-  if (builds.ptr == NULL)
+  instructions = file_string( fmt("%s/"INSTRUCTIONS_PATH, home) );
+
+  if (instructions.ptr == NULL)
   {
-    SPAMLOG("spam", "build_builds_load((i8 *)%p) = (string){0}", path);
-    builds = (string){ .ptr = "null", .length = 5 };
-    return builds;
+    SPAMLOG("spam", "build_instructions_load(void) = (string){0}");
+    return (string){ .ptr = NULL, .length = 0 };
   }
 
-  SPAMLOG("spam", "build_builds_load((i8 *)%p) = (string)%p", path, &builds);
+  SPAMLOG("spam", "build_instructions_load(void) = (string)%p", &instructions);
 
-  return builds;
+  return instructions;
 }
 
 void build_instructions_unload(string builds)

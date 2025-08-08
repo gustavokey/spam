@@ -29,6 +29,7 @@ enum ReturnCodes {
   RC_ARGV1_NULL,
   RC_ARGV_UNKNOWN,
   RC_PACKAGE_NULL,
+  RC_PACKAGEPATH_NULL,
   RC_PACKAGE_UNKNOWN,
   RC_REPOSITORY_NULL,
   RC_INSTRUCTIONS_NULL,
@@ -57,6 +58,7 @@ global i8 *rcodes[] = {
   [RC_ARGV1_NULL]            = "RC_ARGV1_NULL",
   [RC_ARGV_UNKNOWN]          = "RC_ARGV_UNKNOWN",
   [RC_PACKAGE_NULL]          = "RC_PACKAGE_NULL",
+  [RC_PACKAGEPATH_NULL]      = "RC_PACKAGEPATH_NULL",
   [RC_PACKAGE_UNKNOWN]       = "RC_PACKAGE_UNKNOWN",
   [RC_REPOSITORY_NULL]       = "RC_REPOSITORY_NULL",
   [RC_INSTRUCTIONS_NULL]     = "RC_INSTRUCTIONS_NULL",
@@ -112,16 +114,17 @@ void help(void)
 
 i32 main(i32 argc, i8 **argv)
 {
-  bool arg               = false;
-  u8   rc                = 0;
-  u8   in                = 0;
-  i8   sel               = 0;
-  i8   *flag             = NULL;
-  i8   **packages        = NULL;
-  i8   *repository_begin = NULL;
+  bool  arg              = false;
+  RCode rc               = 0;
+  u8    in               = 0;
+  i8    sel              = 0;
+  i8*   flag             = NULL;
+  i8**  packages         = NULL;
+  i8*   pathbase         = NULL;
+  i8*   repository_begin = NULL;
+  string packagespath    = {0};
   string repository      = {0};
   string instructions    = {0};
-  string homepath        = {0};
   i8 filepath[FILEPATH_BUFFER + NAME_BUFFER] = {0};
 
 // ==== Error Check ===============================================================================================================...
@@ -137,25 +140,16 @@ i32 main(i32 argc, i8 **argv)
 
   flag = *argv;
 
-  for (u32 i = 0; i < OPTION_COUNT && !arg; ++i)
+  for (i8 i = 0; i < OPTION_COUNT && !arg; ++i)
     { sel = i; arg = strcmp(flag, options[i]) == 0 ? true : false; }
 
   if (!arg)
     { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_ARGV_UNKNOWN]); help(); return RC_ARGV_UNKNOWN; }
 // ===============================================================================================================================...
 
-  homepath = Str( pkgs_repository_path() );
-
-  repository = pkgs_repository_load(REPOSITORIES_PATH); // TODO: relative path to absolute
-
-  instructions = build_instructions_load(INSTRUCTIONS_PATH);
-
-  if (repository.ptr == NULL)
-    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]); return RC_REPOSITORY_NULL; }
-
-  if (instructions.ptr == NULL)
-    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]); return RC_REPOSITORY_NULL; }
-
+  packagespath = pkgs_packages_path();      // "$HOME/.local/share/spam/packages"
+  repository   = pkgs_repository_load();    // "$HOME/.local/share/spam/src/repositories.h"
+  instructions = build_instructions_load(); // "$HOME/.local/share/spam/src/instructions.h"
 
   repository_begin = repository.ptr;
 
@@ -167,12 +161,33 @@ i32 main(i32 argc, i8 **argv)
       printf("%s\n", repository.ptr);
     } break;
     case OPTION_SYNC: {
-      SPAMTODO("spam", "Synchronize 'repositories.h'");
+      pathbase = fmt("%s/"SPAM_PATH, getenv("HOME"));
+      file_copy(pathbase, (char *[]){ "src/repositories.h", "src/instructions.h", NULL });
     } break;
     case OPTION_ASK: {
+      if (packagespath.length < 1)
+      {
+        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
+        return RC_PACKAGE_NULL;
+      }
+
+      if (repository.length < 1)
+      {
+        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]);
+        SPAMLOG("spam", "You should '--sync' before running");
+        return RC_REPOSITORY_NULL;
+      }
+
+      if (instructions.length < 1)
+      {
+        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_INSTRUCTIONS_NULL]);
+        SPAMLOG("spam", "You should '--sync' before running");
+        return RC_INSTRUCTIONS_NULL;
+      }
+
       ++argv;
 
-      packages = argv; // @Note where argv points now
+      packages = argv; // @Note explicitly say argv is
 
       if (packages == NULL)
       {
@@ -192,7 +207,7 @@ i32 main(i32 argc, i8 **argv)
       if (in == 'n')
         break;
 
-      rc = build_routine(instructions, repository, homepath, filepath, packages);
+      rc = build_routine(instructions, repository, packagespath, filepath, packages);
 
       if (rc != RC_SUCCESS)
       {
@@ -201,11 +216,11 @@ i32 main(i32 argc, i8 **argv)
       }
     } break;
     default: {
-      SPAMERROR("spam", "Unknown error");
-     } break;
+      SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
+    } break;
   }
 
-  repository.ptr = repository_begin;
+  repository.ptr = repository_begin; // @Note make sure string.ptr points to freeable address
   pkgs_repository_unload(repository);
   build_instructions_unload(instructions);
 

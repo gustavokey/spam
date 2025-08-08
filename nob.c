@@ -13,8 +13,7 @@
 #  define CFLAGS "-ggdb", "-Wall", "-Wextra", "-DDEBUG_TRACEBACK"
 #else
 #  define CFLAGS "-Wall", "-Wextra", "-DDEBUG_TRACEBACK"
-#endif // DEBUG_ENABLE
-
+#endif // DEBUG_SYMBOLS
 
 #define RESOURCES    "./resources"
 
@@ -51,7 +50,7 @@ i32 main(i32 argc, i8 **argv)
 
   if (strcmp(*argv, "--no-rebuild") != 0)
   {
-    cmd( CC_PATH, CC, "nob.c", "-o", "nob" );
+    cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS" );
     cmd( "./nob", "nob", "--no-rebuild", *(argv) );
   }
   else

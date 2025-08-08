@@ -3,7 +3,7 @@
 
 #include "instructions.h"
 
-string build_instructions_load(i8 *path);
+string build_instructions_load(void);
 void   build_instructions_unload(string builds);
 RCode  build_pkg(i8 *instructions, i8 *pkg);
 i8     *build_find_instructions(i8 *instructions, bool *done);

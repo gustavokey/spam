@@ -1,20 +1,38 @@
 #ifndef DOWNLOAD_C_INCLUDED
 #define DOWNLOAD_C_INCLUDED
 
-string pkgs_repository_load(i8 *repo)
+string pkgs_packages_path(void)
 {
+  i8 *home = NULL;
+  string path = {0};
+
+  home = getenv("HOME");
+
+  path = Str( fmt("%s/"PACKAGES_PATH, home) );
+
+  mkd(path.ptr);
+
+  SPAMLOG("spam", "pkgs_packages_path(void) = (string)%p", path);
+
+  return path;
+}
+
+string pkgs_repository_load(void)
+{
+  char *home = NULL;
   string repository = {0};
 
-  repository = file_string(repo);
+  home = getenv("HOME");
+
+  repository = file_string( fmt("%s/"REPOSITORIES_PATH, home) );
 
   if (repository.ptr == NULL)
   {
-    SPAMLOG("spam", "pkgs_repository_load((i8 *)%p) = (string){0}", repo);
-    repository = (string){ .ptr = "null", .length = 5 };
-    return repository;
+    SPAMLOG("spam", "pkgs_repository_load(void) = (string){0}");
+    return (string){ .ptr = NULL, .length = 0 };
   }
 
-  SPAMLOG("spam", "pkgs_repository_load((i8 *)%p) = (string)%p", repo, &repository);
+  SPAMLOG("spam", "pkgs_repository_load(void) = (string)%p", &repository);
 
   return repository;
 }
@@ -168,22 +186,6 @@ bool pkgs_is_valid(i8 *repo, i8 *pkg) // TODO: better name
   SPAMLOG("spam", "pkgs_is_valid(%p, \"%s\") = false", repo, pkg);
 
   return false;
-}
-
-i8 *pkgs_repository_path(void)
-{
-  i8 *home = NULL;
-  i8 *path = NULL;
-
-  home = getenv("HOME");
-
-  path = fmt("%s/"PACKAGES_PATH, home);
-
-  mkd(path);
-
-  SPAMLOG("spam", "pkgs_repository_path(void) = \"%s\"", path);
-
-  return path;
 }
 
 i8 *pkgs_append_url_filename(i8 *dst, i8 *url, i64 urlsize)
