@@ -165,26 +165,6 @@ i32 main(i32 argc, i8 **argv)
       file_copy(pathbase, (char *[]){ "src/repositories.h", "src/instructions.h", NULL });
     } break;
     case OPTION_ASK: {
-      if (packagespath.length < 1)
-      {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
-        return RC_PACKAGE_NULL;
-      }
-
-      if (repository.length < 1)
-      {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]);
-        SPAMLOG("spam", "You should '--sync' before running");
-        return RC_REPOSITORY_NULL;
-      }
-
-      if (instructions.length < 1)
-      {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_INSTRUCTIONS_NULL]);
-        SPAMLOG("spam", "You should '--sync' before running");
-        return RC_INSTRUCTIONS_NULL;
-      }
-
       ++argv;
 
       packages = argv; // @Note explicitly say what argv is
