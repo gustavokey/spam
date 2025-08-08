@@ -2,7 +2,7 @@
 
 System's Package Manager
 
-dependencies:
+Build dependencies:
   - libgit2
   - libcurl
   - libssl
@@ -15,3 +15,6 @@ dependencies:
   - libacl
   - libz
   - liblzma
+
+Runtime dependencies:
+  (static)
