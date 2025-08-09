@@ -16,7 +16,6 @@
 
 #define SPAM_PATH         ".local/share/spam"
 #define PACKAGES_PATH     SPAM_PATH"/packages"
-#define REPOSITORIES_PATH SPAM_PATH"/src/repositories.h"
 #define INSTRUCTIONS_PATH SPAM_PATH"/src/instructions.h"
 
 #define RCode u8

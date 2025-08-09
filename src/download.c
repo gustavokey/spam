@@ -1,70 +1,13 @@
 #ifndef DOWNLOAD_C_INCLUDED
 #define DOWNLOAD_C_INCLUDED
 
-string pkgs_packages_path(void)
-{
-  i8 *home = NULL;
-  string path = {0};
-
-  home = getenv("HOME");
-
-  path = Str( fmt("%s/"PACKAGES_PATH, home) );
-
-  mkd(path.ptr);
-
-  SPAMLOG("spam", "pkgs_packages_path(void) = (string)%p", &path);
-
-  return path;
-}
-
-string pkgs_repository_load(void)
-{
-  char *home = NULL;
-  string repository = {0};
-
-  home = getenv("HOME");
-
-  repository = file_string( fmt("%s/"REPOSITORIES_PATH, home) );
-
-  if (repository.ptr == NULL)
-  {
-    SPAMLOG("spam", "pkgs_repository_load(void) = (string){0}");
-    return (string){ .ptr = NULL, .length = 0 };
-  }
-
-  SPAMLOG("spam", "pkgs_repository_load(void) = (string)%p", &repository);
-
-  return repository;
-}
-
-void pkgs_repository_unload(string repo)
-{
-  string_free(repo);
-
-  SPAMLOG("spam", "pkgs_repository_unload((string)) = (void)");
-
-  return;
-}
-
-string pkgs_repository_find(string repo, i8 *name)
-{
-  string repository = {0};
-
-  repository.ptr    = strstr(repo.ptr, name);
-  repository.length = strlen(repository.ptr);
-
-  SPAMLOG("spam", "pkgs_repository_find((string )%p, \"%s\") = (string)%p", &repo, name, &repository);
-
-  return repository;
-}
-
-URLType pkgs_url_type(i8 *url)
+URLType download_get_url_type(i8 *url)
 {
   i8 *pURL = NULL;
 
   if (url == NULL)
   {
-    SPAMLOG("spam", "pkgs_url_type((i8 *)NULL) = %d", URLTYPE_UNKNOWN);
+    SPAMLOG("spam", "download_get_url_type((i8 *)NULL) = %d", URLTYPE_UNKNOWN);
     return URLTYPE_UNKNOWN;
   }
 
@@ -81,108 +24,81 @@ URLType pkgs_url_type(i8 *url)
     return URLTYPE_GIT;
   }
 
-  SPAMLOG("spam", "pkgs_url_type(%p) = %d", url, URLTYPE_ARCHIVE);
+  SPAMLOG("spam", "download_get_url_type(%p) = %d", url, URLTYPE_ARCHIVE);
 
   return URLTYPE_ARCHIVE;
 }
 
-i8 *pkgs_find_url(i8 *repository, i8 *pkg)
+i8 *download_get_url_ptr(i8 *instructions, i8 *pkg)
 {
-  i8 *pkg_begin       = NULL;
-  i8 *repository_begin      = NULL;
-  i8 *url             = NULL;
+  i8 *found = NULL;
 
   if (pkg == NULL)
   {
-    SPAMLOG("spam", "pkgs_find_url(%p, (i8 *)NULL) = \"?unknown?\"", repository);
+    SPAMLOG("spam", "download_get_url_ptr(%p, (i8 *)NULL) = \"?unknown?\"", instructions);
     return "?unknown?";
   }
 
-  pkg_begin = pkg;
-  repository_begin = repository;
+  found = find_package(instructions, pkg);
 
-  while (*repository != '\0')
+  if (!found)
   {
-    if (*repository == '^')
-    {
-      ++repository;
-
-      while (*repository == *pkg)
-      {
-        ++pkg;
-        ++repository;
-      }
-
-      if (*pkg == '\0' && *repository == ' ')
-      {
-        ++repository;
-        url = repository;
-        pkg = pkg_begin;
-        repository = repository_begin;
-        SPAMLOG("spam", "pkgs_find_url(%p, \"%s\") = (i8 *)%p", repository_begin, pkg_begin, repository);
-        return url;
-      }
-
-      pkg = pkg_begin;
-    }
-
-    ++repository;
+    SPAMLOG("spam", "download_get_url_ptr(%p, \"%s\") = NULL", instructions, pkg);
+    return NULL;
   }
 
-  repository = repository_begin;
+  found = strchr(found, ' ') + 1;
 
-  (void)repository_begin; // pesky unused warning
+  SPAMLOG("spam", "download_get_url_ptr(%p, \"%s\") = (i8 *)%p", instructions, pkg, found);
 
-  SPAMLOG("spam", "pkgs_find_url(%p, \"%s\") = \"?unknown?\"", repository, pkg);
-
-  return "?unknown?";
+  return found;
 }
 
-bool pkgs_is_valid(i8 *repo, i8 *pkg) // TODO: better name
+bool download_url_find(i8 *instructions, i8 *pkg)
 {
   i8 *pkg_begin = NULL;
-  i8 *cursor    = NULL;
+  i8 *url       = NULL;
 
   if (pkg == NULL)
   {
-    SPAMLOG("spam", "pkgs_is_valid(%p, (i8 *)NULL) = false", repo);
+    SPAMLOG("spam", "download_url_find(%p, (i8 *)NULL) = false", instructions);
     return false;
   }
 
   pkg_begin = pkg;
-  cursor = repo;
+  url = instructions;
 
-  while (*cursor != '\0')
+  while (*url != '\0')
   {
-    if (*cursor == '^')
+    if (*url == '^')
     {
-      ++cursor;
+      ++url;
 
-      while (*cursor == *pkg)
+      while (*url == *pkg)
       {
         ++pkg;
-        ++cursor;
+        ++url;
       }
 
-      if (*pkg == '\0' && *cursor == ' ')
+      if (*pkg == '\0' && *url == ' ')
       {
         pkg = pkg_begin;
-        SPAMLOG("spam", "pkgs_is_valid(%p, \"%s\") = true", repo, pkg_begin);
+        SPAMLOG("spam", "download_url_find(%p, \"%s\") = true", instructions, pkg_begin);
         return true;
       }
 
       pkg = pkg_begin;
     }
 
-    ++cursor;
+    ++url;
   }
 
-  SPAMLOG("spam", "pkgs_is_valid(%p, \"%s\") = false", repo, pkg);
+  SPAMLOG("spam", "download_url_find(%p, \"%s\") = false", instructions, pkg);
 
   return false;
 }
 
-i32 pkgs_git_clone(i8 *url, i8 *path)
+i32 download_git_clone(i8 *url, i8 *path)
 {
   i32 rc = 0;
   git_repository *repo         = NULL;
@@ -219,12 +135,12 @@ i32 pkgs_git_clone(i8 *url, i8 *path)
 
   SPAMLOG("libgit2", "git_repository_free((git_repository *)%p) = (void)", repo);
 
-  SPAMLOG("spam", "pkgs_git_clone(\"%s\", \"%s\") = %d", url, path, rc);
+  SPAMLOG("spam", "download_git_clone(\"%s\", \"%s\") = %d", url, path, rc);
 
   return rc;
 }
 
-i32 pkgs_https_download(i8 *url, i8 *path)
+i32 download_curl_https(i8 *url, i8 *path)
 {
   i32 rc = 0;
   FILE *f = NULL;
@@ -284,12 +200,12 @@ i32 pkgs_https_download(i8 *url, i8 *path)
 
   fclose(f);
 
-  SPAMLOG("spam", "pkgs_https_download(\"%s\", \"%s\") = 0", url, path);
+  SPAMLOG("spam", "download_curl_https(\"%s\", \"%s\") = 0", url, path);
 
   return 0;
 }
 
-RCode pkgs_download(string repository, string homepath, i8 *filepath, i8 *pkg, u8 *type)
+RCode download_package(string instructions, string homepath, i8 *filepath, i8 *pkg, u8 *type)
 {
   i8 rc       = 0;
   i8 *pkgname = NULL;
@@ -299,11 +215,11 @@ RCode pkgs_download(string repository, string homepath, i8 *filepath, i8 *pkg, u
   if (homepath.length >= FILEPATH_BUFFER + NAME_BUFFER - 4)
     return RC_BUFFER_OVERFLOW;
 
-  pURL = pkgs_find_url(repository.ptr, pkg); // Retrieve ptr at the beginning of package url
+  pURL = download_get_url_ptr(instructions.ptr, pkg);
 
-  if (strcmp(pURL, "?unknown?") == 0)
+  if (!pURL)
   {
-    SPAMLOG("spam", "pkgs_download((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &repository, &homepath, filepath, pkg, *type);
+    SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
     return RC_URL_UNKNOWN;
   }
 
@@ -311,11 +227,11 @@ RCode pkgs_download(string repository, string homepath, i8 *filepath, i8 *pkg, u
 
   if (pURLend == NULL)
   {
-    SPAMLOG("spam", "pkgs_download((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &repository, &homepath, filepath, pkg, *type);
+    SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
     return RC_URL_UNKNOWN;
   }
 
-  *type = pkgs_url_type(pURL);
+  *type = download_get_url_type(pURL);
 
   pkgname = strrchr(pkg, '/') + 1;
 
@@ -329,32 +245,32 @@ RCode pkgs_download(string repository, string homepath, i8 *filepath, i8 *pkg, u
   {
     case URLTYPE_UNKNOWN:
     {
-      SPAMLOG("spam", "pkgs_download((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &repository, &homepath, filepath, pkg, *type);
+      SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
       return false;
     } break;
     case URLTYPE_GIT:
     {
-      pkgs_git_clone(pURL, filepath);
+      download_git_clone(pURL, filepath);
     } break;
     case URLTYPE_ARCHIVE:
     {
       //(pURLend - 6); // '.tar.*z\0'
                        //          ^ << x7
       memcpy(filepath + strlen(filepath), (pURLend - 7), sizeof(i8) * 8);
-      rc = pkgs_https_download(pURL, filepath);
+      rc = download_curl_https(pURL, filepath);
       if (rc != CURLE_OK)
-        return rc;
+        return RC_CURL_ERROR;
     } break;
     default:
     {
-      SPAMLOG("spam", "pkgs_download((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &repository, &homepath, filepath, pkg, *type);
+      SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
       return RC_UNKNOWN_ERROR;
     } break;
   }
 
   *pURLend = '"';
 
-  SPAMLOG("spam", "pkgs_download((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &repository, &homepath, filepath, pkg, *type);
+  SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_SUCCESS", &instructions, &homepath, filepath, pkg, *type);
 
   return RC_SUCCESS;
 }

@@ -7,13 +7,12 @@
 #include "archive_entry.h"
 
 #include "common.h"
+#include "instructions.h"
 
 #include "download.h"
 #include "clone.h"
 #include "untar.h"
 #include "build.h"
-
-#include <sys/acl.h>
 
 enum ArgumentOptions {
   OPTION_ASK,
@@ -73,45 +72,10 @@ global i8 *rcodes[] = {
   [RC_UNKNOWN_ERROR]         = "RC_UNKNOWN_ERROR",
 };
 
-void validate_packages(i8 *repository, i8 **pkgs)
-{
-  i8 **cursor = NULL;
-  bool found = false;
-
-  cursor = pkgs;
-
-  while (*cursor != NULL)
-  {
-    found = pkgs_is_valid(repository, *cursor);
-
-    if (!found)
-      *cursor = (i8 *)rcodes[RC_PACKAGE_UNKNOWN];
-
-    ++cursor;
-  }
-  cursor = pkgs;
-
-  printf("====[ System's Package Manager ]===============================================================..." "\n");
-  printf("\n");
-  printf("Selected packages:\n");
-  while (*cursor != NULL)
-  {
-    if (strcmp(*cursor, rcodes[RC_PACKAGE_UNKNOWN]) != 0)
-      printf("  >> %s\n", *cursor);
-
-    ++cursor;
-  }
-  printf("\n");
-  printf("===============================================================================================..." "\n");
-}
-
-void help(void)
-{
-  printf("Usage: Build Packages         | spam [ -a ] package-name ..." "\n");
-  printf("       Available Packages     | spam [ -l ]"                  "\n");
-  printf("       Synchronize Repository | spam [ --sync | -l ]"         "\n");
-  return;
-}
+string packages_path(void);
+i8*    find_package(i8 *instructions, i8 *pkg);
+void   validate_packages(i8 *file, i8 **pkgs);
+void   help(void);
 
 i32 main(i32 argc, i8 **argv)
 {
@@ -122,9 +86,7 @@ i32 main(i32 argc, i8 **argv)
   i8*   flag             = NULL;
   i8**  packages         = NULL;
   i8*   pathbase         = NULL;
-  i8*   repository_begin = NULL;
   string packagespath    = {0};
-  string repository      = {0};
   string instructions    = {0};
   i8 filepath[FILEPATH_BUFFER + NAME_BUFFER] = {0};
 
@@ -148,42 +110,32 @@ i32 main(i32 argc, i8 **argv)
     { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_ARGV_UNKNOWN]); help(); return RC_ARGV_UNKNOWN; }
 // ===============================================================================================================================...
 
-  packagespath = pkgs_packages_path();      // "$HOME/.local/share/spam/packages"
-  repository   = pkgs_repository_load();    // "$HOME/.local/share/spam/src/repositories.h"
+  packagespath = packages_path();           // "$HOME/.local/share/spam/packages"
   instructions = build_instructions_load(); // "$HOME/.local/share/spam/src/instructions.h"
-
-  repository_begin = repository.ptr;
 
   SPAMLOG("spam", "main(%d, (i8 **)%p)", argc, argv);
 
   switch (sel)
   {
     case OPTION_LIST: {
-      if (repository.length < 1)
+      if (instructions.length < 1)
       {
         SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]);
         SPAMLOG("spam", "You should '--sync' before building.");
         return RC_REPOSITORY_NULL;
       }
       else
-        printf("%s\n", repository.ptr);
+        printf("%s\n", instructions.ptr);
     } break;
     case OPTION_SYNC: {
       pathbase = fmt("%s/"SPAM_PATH, getenv("HOME"));
-      file_copy(pathbase, (char *[]){ "src/repositories.h", "src/instructions.h", NULL });
+      file_copy(pathbase, (char *[]){ "src/instructions.h", NULL });
     } break;
     case OPTION_ASK: {
       if (packagespath.length < 1)
       {
         SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
         return RC_PACKAGE_NULL;
-      }
-
-      if (repository.length < 1)
-      {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]);
-        SPAMLOG("spam", "You should '--sync' before building.");
-        return RC_REPOSITORY_NULL;
       }
 
       if (instructions.length < 1)
@@ -204,7 +156,7 @@ i32 main(i32 argc, i8 **argv)
         break;
       }
 
-      validate_packages(repository.ptr, packages);
+      validate_packages(instructions.ptr, packages);
 
       while (in != 'y' && in != 'Y' && in != 'n')
       {
@@ -215,7 +167,7 @@ i32 main(i32 argc, i8 **argv)
       if (in == 'n')
         break;
 
-      rc = build_routine(instructions, repository, packagespath, filepath, packages);
+      rc = build_routine(instructions, packagespath, filepath, packages);
 
       if (rc != RC_SUCCESS)
       {
@@ -228,8 +180,6 @@ i32 main(i32 argc, i8 **argv)
     } break;
   }
 
-  repository.ptr = repository_begin; // @Note make sure string.ptr points to freeable address
-  pkgs_repository_unload(repository);
   build_instructions_unload(instructions);
 
   SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
@@ -237,13 +187,98 @@ i32 main(i32 argc, i8 **argv)
   return rc;
 }
 
+string packages_path(void)
+{
+  i8 *home = NULL;
+  string path = {0};
+
+  home = getenv("HOME");
+
+  path = Str( fmt("%s/"PACKAGES_PATH, home) );
+
+  mkd(path.ptr);
+
+  SPAMLOG("spam", "pkgs_packages_path(void) = (string)%p", &path);
+
+  return path;
+}
+
+i8 *find_package(i8 *instructions, i8 *pkg)
+{
+  i8 *ptr = NULL;
+  i8 *pkg_begin = NULL;
+
+  pkg_begin = pkg;
+  ptr = instructions;
+
+  while(*ptr != '\0')
+  {
+    if (*ptr == '^')
+    {
+      ++ptr;
+
+      while (*pkg == *ptr)
+      {
+        ++pkg;
+        ++ptr;
+      }
+
+      if (*pkg == '\0' && *ptr == ' ')
+      {
+        pkg = pkg_begin;
+        return ptr;
+      }
+
+      pkg = pkg_begin;
+    }
+
+    ++ptr;
+  }
+
+  return NULL;
+}
+
+void validate_packages(i8 *file, i8 **pkgs)
+{
+  i8 **packages = NULL;
+  i8 *found = false;
+
+  packages = pkgs;
+
+  while (*packages != NULL)
+  {
+    found = find_package(file, *packages);
+
+    if (!found)
+      *packages = (i8 *)rcodes[RC_PACKAGE_UNKNOWN];
+
+    ++packages;
+  }
+  packages = pkgs;
+
+  printf("====[ System's Package Manager ]===============================================================..." "\n");
+  printf("\n");
+  printf("Selected packages:\n");
+  while (*packages != NULL)
+  {
+    if (strcmp(*packages, rcodes[RC_PACKAGE_UNKNOWN]) != 0)
+      printf("  >> %s\n", *packages);
+
+    ++packages;
+  }
+  printf("\n");
+  printf("===============================================================================================..." "\n");
+}
+
+void help(void)
+{
+  printf("Usage: Build Packages         | spam [ -a ] package-name ..." "\n");
+  printf("       Available Packages     | spam [ -l ]"                  "\n");
+  printf("       Synchronize Repository | spam [ --sync | -l ]"         "\n");
+  return;
+}
+
 #include "download.c"
 #include "clone.c"
 #include "untar.c"
 #include "build.c"
-e matching package url
-bool    pkgs_is_valid(i8 *repo, i8 *pkg); // TODO: better name
-i32     pkgs_https_download(i8 *url, i8 *path);
-RCode   pkgs_download(string repository, string homepath, i8 *filepath, i8 *pkg, u8 *type);
-
-#endif // DOWNLOAD_H_INCLUDED

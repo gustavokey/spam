@@ -30,7 +30,7 @@ void build_instructions_unload(string builds)
   return;
 }
 
-RCode build_pkg(i8 *instructions, i8 *pkg)
+RCode build_package(i8 *instructions, i8 *pkg)
 {
   i8 *cmd_begin          = NULL;
   i8 *cmd_end            = NULL;
@@ -40,7 +40,7 @@ RCode build_pkg(i8 *instructions, i8 *pkg)
   if (instructions == NULL)
     return RC_INSTRUCTIONS_NULL;
 
-  fpkg = build_find_pkg(instructions, pkg);
+  fpkg = find_package(instructions, pkg);
 
   if (fpkg == NULL)
     return RC_MISSING_PACKAGE_BUILD;
@@ -51,7 +51,7 @@ RCode build_pkg(i8 *instructions, i8 *pkg)
 
   while (!done)
   {
-    cmd_begin = build_find_instructions(fpkg, &done);
+    cmd_begin = build_find_commands(fpkg, &done);
 
     if (cmd_begin == NULL)
       return RC_MISSING_PACKAGE_BUILD;
@@ -68,7 +68,7 @@ RCode build_pkg(i8 *instructions, i8 *pkg)
   return RC_SUCCESS;
 }
 
-i8 *build_find_instructions(i8 *instructions, bool *done)
+i8 *build_find_commands(i8 *instructions, bool *done)
 {
   i8 *path = NULL;
   i8 *path_begin = NULL;
@@ -116,7 +116,7 @@ void build_should_mkdir(i8 *instructions)
         changedir(directory);
         *directory_end = '"';
       } break; 
-      case ':':
+      case '~':
       {
         ++directory;
         directory_end = strcreplace(directory, '"', '\0');
@@ -163,57 +163,18 @@ void build_should_setenv(i8 *instructions)
   return;
 }
 
-i8 *build_find_pkg(i8 *instructions, i8 *pkg)
-{
-  i8 *ptr = NULL;
-  i8 *pkg_begin = NULL;
-  i8 *instructions_begin = NULL;
-
-  pkg_begin = pkg;
-  instructions_begin = instructions;
-
-  while(*instructions != '\0')
-  {
-    if (*instructions == '^')
-    {
-      ptr = instructions;
-
-      instructions += 1;
-
-      while (*pkg == *instructions)
-      {
-        ++pkg;
-        ++instructions;
-      }
-
-      if (*pkg == '\0' && *instructions == '"')
-      {
-        pkg = pkg_begin;
-        instructions = instructions_begin;
-        return ptr;
-      }
-
-      pkg = pkg_begin;
-    }
-
-    ++instructions;
-  }
-
-  return NULL;
-}
-
-RCode build_routine(string instructions, string repository, string homepath, i8 *filepath, i8 **pkgs)
+RCode build_routine(string instructions, string homepath, i8 *filepath, i8 **pkgs)
 {
   u8 rc = 0;
   u8 type = 0;
 
   if (strcmp(*pkgs, rcodes[RC_PACKAGE_UNKNOWN]) != 0)
   {
-    rc = pkgs_download(repository, homepath, filepath, *pkgs, &type);
+    rc = download_package(instructions, homepath, filepath, *pkgs, &type);
 
     if (rc != RC_SUCCESS)
     {
-      SPAMERROR("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
+      SPAMERROR("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
       return rc;
     }
 
@@ -230,18 +191,18 @@ RCode build_routine(string instructions, string repository, string homepath, i8 
     else
       changedir(filepath);
 
-    rc = build_pkg(instructions.ptr, *pkgs);
+    rc = build_package(instructions.ptr, *pkgs);
 
     if (rc != RC_SUCCESS)
     {
-      SPAMERROR("spam", "build_pkg((i8 *)%p, \"%s\") = %d", instructions.ptr, *pkgs, rc);
+      SPAMERROR("spam", "build_package((i8 *)%p, \"%s\") = %d", instructions.ptr, *pkgs, rc);
       return rc;
     }
   }
 
   if (*(pkgs + 1) == NULL)
   {
-    SPAMLOG("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
+    SPAMLOG("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
     return rc;
   }
 
@@ -249,9 +210,9 @@ RCode build_routine(string instructions, string repository, string homepath, i8 
 
   strrcreplace(filepath, '/', '\0'); // Remove .../packages/... => .../packages'\0'
 
-  build_routine(instructions, repository, homepath, filepath, pkgs);
+  build_routine(instructions, homepath, filepath, pkgs);
 
-  SPAMLOG("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &repository, filepath, &homepath, pkgs, rc);
+  SPAMLOG("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
 
   return rc;
 }

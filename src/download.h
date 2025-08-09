@@ -1,7 +1,6 @@
 #ifndef DOWNLOAD_H_INCLUDED
 #define DOWNLOAD_H_INCLUDED
 
-#include "repositories.h"
 #include <curl/curl.h>
 #include "git2.h"
 
@@ -13,14 +12,11 @@ typedef enum URLType {
   URLTYPE_COUNT = URLTYPE_UNKNOWN + 1,
 } URLType;
 
-string  pkgs_packages_path(void);
-string  pkgs_repository_load(void);
-void    pkgs_repository_unload(string repo);
-string  pkgs_repository_find(string repo, i8 *name);
-URLType pkgs_url_type(i8 *url);
-i8*     pkgs_find_url(i8 *repo, i8 *pkg); // Returns the pointer to the matching package url
-bool    pkgs_is_valid(i8 *repo, i8 *pkg); // TODO: better name
-i32     pkgs_https_download(i8 *url, i8 *path);
-RCode   pkgs_download(string repository, string homepath, i8 *filepath, i8 *pkg, u8 *type);
+URLType download_url_type(i8 *url);
+i8*     download_get_url_ptr(i8 *instructions, i8 *pkg); // Returns the pointer to the matching package url
+bool    download_url_find(i8 *instructions, i8 *pkg);
+i32     download_git_clone(i8 *url, i8 *path);
+i32     download_curl_https(i8 *url, i8 *path);
+RCode   download_package(string instructions, string homepath, i8 *filepath, i8 *pkg, u8 *type);
 
 #endif // DOWNLOAD_H_INCLUDED
