@@ -45,6 +45,29 @@
   "-l:libz.a",       \
   "-l:liblzma.a"
 
+i8 *srcdir[] = {
+  "nob.c",
+  "resources/betterC.h",
+  "src/build.c",
+  "src/build.h",
+  "src/clone.c",
+  "src/clone.h",
+  "src/common.h",
+  "src/download.c",
+  "src/download.h",
+  "src/instructions.h",
+  "src/main.c",
+  "src/untar.c",
+  "src/untar.h",
+  "test/cmd_sh.c",
+  "test/environment.c",
+  "test/hello.tar.gz",
+  "test/hello.txt",
+  "test/remove_extension.c",
+  "test/untar.c",
+  NULL,
+};
+
 i32 main(i32 argc, i8 **argv)
 {
   int rc = 0;
@@ -150,12 +173,13 @@ i32 main(i32 argc, i8 **argv)
       }
       else if (strcmp(*argv, "--update-git") == 0)
       {
-        cmd( CC_PATH, CC, "git/update.c", "-o", "git/update" );
-        cmd( "git/update", "update" );
+        file_copy("git/spam", srcdir);
 
         changedir("git/spam");
+
         Raw_Time = time(NULL);
         timeinfo = localtime(&Raw_Time);
+
         cmd( "/usr/bin/git", "git", "add", "." );
         cmd( "/usr/bin/git", "git", "commit", "-m", fmt("nob --update-git @ %s", asctime(timeinfo)) );
         cmd( "/usr/bin/git", "git", "push" );

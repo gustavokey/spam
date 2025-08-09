@@ -276,7 +276,7 @@ void help(void)
 {
   printf("Usage: Build Packages         | spam [ -a ] package-name ..." "\n");
   printf("       Available Packages     | spam [ -l ]"                  "\n");
-  printf("       Synchronize Repository | spam [ --sync | -l ]"         "\n");
+  printf("       Synchronize Repository | spam [ --sync ]"              "\n");
   return;
 }
 
