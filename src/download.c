@@ -73,10 +73,10 @@ URLType pkgs_url_type(i8 *url)
   while (*pURL != '\0')
     ++pURL;
 
-  if (*(url - 4) == '.' &&
-      *(url - 3) == 'g' &&
-      *(url - 2) == 'i' &&
-      *(url - 1) == 't')
+  if (*(pURL - 4) == '.' &&
+      *(pURL - 3) == 'g' &&
+      *(pURL - 2) == 'i' &&
+      *(pURL - 1) == 't')
   {
     return URLTYPE_GIT;
   }

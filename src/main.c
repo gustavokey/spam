@@ -232,6 +232,8 @@ i32 main(i32 argc, i8 **argv)
   pkgs_repository_unload(repository);
   build_instructions_unload(instructions);
 
+  SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
+
   return rc;
 }
 
@@ -239,8 +241,7 @@ i32 main(i32 argc, i8 **argv)
 #include "clone.c"
 #include "untar.c"
 #include "build.c"
-;
-i8*     pkgs_find_url(i8 *repo, i8 *pkg); // Returns the pointer to the matching package url
+e matching package url
 bool    pkgs_is_valid(i8 *repo, i8 *pkg); // TODO: better name
 i32     pkgs_https_download(i8 *url, i8 *path);
 RCode   pkgs_download(string repository, string homepath, i8 *filepath, i8 *pkg, u8 *type);

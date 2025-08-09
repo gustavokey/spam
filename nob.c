@@ -86,41 +86,7 @@ i32 main(i32 argc, i8 **argv)
     {
       ++argv;
 
-      if (strcmp(*argv, "--build-tests") == 0)
-      {
-        cmd( CC_PATH,
-             CC,
-             CFLAGS,
-             "-I"INCLUDE_BETTERC,
-             "-L"INCLUDE_LIBARCHIVE,
-             "-L"INCLUDE_ZLIB,
-             "./test/untar.c", "-o", "./test/untar",
-             "-L"LIBS_LIBARCHIVE,
-             "-L"LIBS_ZLIB,
-             "-l:libarchive.a",
-             "-l:libacl.a",
-             "-l:libz.a",
-             "-l:liblzma.a" );
-
-        cmd( CC_PATH,
-             CC,
-             "-ggdb", "-Wall", "-Wextra",
-             "-I"INCLUDE_BETTERC,
-             "./test/remove_extension.c", "-o", "./test/remove_extension" );
-
-        cmd( CC_PATH,
-             CC,
-             "-ggdb", "-Wall", "-Wextra",
-             "-I"INCLUDE_BETTERC,
-             "./test/cmd_sh.c", "-o", "./test/cmd_sh" );
-
-        cmd( CC_PATH,
-             CC,
-             "-ggdb", "-Wall", "-Wextra",
-             "-I"INCLUDE_BETTERC,
-             "./test/environment.c", "-o", "./test/environment" );
-      }
-      else if (strcmp(*argv, "--run-tests") == 0)
+      if (strcmp(*argv, "--run-tests") == 0)
       {
         cmd( CC_PATH,
              CC,
