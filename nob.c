@@ -1,6 +1,8 @@
 #define BETTER_C_ALL
 #include "./resources/betterC.h"
 
+#include <time.h>
+
 #ifdef USE_GCC
 #define CC      "gcc"
 #define CC_PATH "/usr/bin/"CC
@@ -46,6 +48,8 @@
 i32 main(i32 argc, i8 **argv)
 {
   int rc = 0;
+  time_t Raw_Time = 0;
+  struct tm *timeinfo = NULL;
 
   if (argc > 1)
     ++argv;
@@ -150,8 +154,10 @@ i32 main(i32 argc, i8 **argv)
         cmd( "git/update", "update" );
 
         changedir("git/spam");
+        Raw_Time = time(NULL);
+        timeinfo = localtime(&Raw_Time);
         cmd( "/usr/bin/git", "git", "add", "." );
-        cmd( "/usr/bin/git", "git", "commit", "-m", "'update'" );
+        cmd( "/usr/bin/git", "git", "commit", "-m", fmt ("'nob --update-git @ %s'", asctime(timeinfo)) );
         cmd( "/usr/bin/git", "git", "push" );
       }   
       else if (strcmp(*argv, "--launch-gdb") == 0)
