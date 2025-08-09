@@ -256,6 +256,7 @@ void validate_packages(i8 *file, i8 **pkgs)
   }
   packages = pkgs;
 
+  printf("\n");
   printf("====[ System's Package Manager ]===============================================================..." "\n");
   printf("\n");
   printf("Selected packages:\n");
@@ -268,6 +269,7 @@ void validate_packages(i8 *file, i8 **pkgs)
   }
   printf("\n");
   printf("===============================================================================================..." "\n");
+  printf("\n");
 }
 
 void help(void)
