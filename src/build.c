@@ -141,10 +141,12 @@ void build_should_setenv(i8 *instructions)
 
   while (*env != '>' && *env != '\0')
   {
-    if (*env == '.')
+    if ( *(env - 2) == ' ' &&
+         *(env - 1) == '"' &&
+         *(env - 0) == '.' )
     {
       ++env;
-      env_end = strcreplace(env, '"', '\0');
+      env_end = strrcreplace2(env, '\n', '"', '\0');
       flag = strcreplace(env, '=', '\0');
 
       catenv(env, flag + 1);
@@ -207,7 +209,7 @@ RCode build_routine(string instructions, string repository, string homepath, i8 
 
   if (strcmp(*pkgs, rcodes[RC_PACKAGE_UNKNOWN]) != 0)
   {
-    rc = pkgs_download(filepath, homepath, repository, *pkgs, &type);
+    rc = pkgs_download(repository, homepath, filepath, *pkgs, &type);
 
     if (rc != RC_SUCCESS)
     {
@@ -218,11 +220,11 @@ RCode build_routine(string instructions, string repository, string homepath, i8 
     if (filepath == NULL)
       return RC_REPOSITORY_NULL;
 
-    if (type == URLTYPE_HTTPS)
+    if (type == URLTYPE_ARCHIVE)
     {
       changedir(homepath.ptr);
+      SPAMLOG("spam", "Unpacking '%s'...", filepath);
       untar_routine(filepath + homepath.length + 1);
-      strnoext2(filepath + homepath.length + 1, 2);
       changedir(filepath);
     }
     else

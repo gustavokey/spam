@@ -9,7 +9,7 @@
                            ":src"              \
                            ">> /usr/bin/make make -j12 GLFW_LINUX_ENABLE_WAYLAND=TRUE GLFW_LINUX_ENABLE_X11=FALSE PLATFORM=PLATFORM_DESKTOP"
 
-#define BUILD_QEMU()       "^dev-os/qemu"                 \
+#define BUILD_QEMU()       "^dev-system/qemu"             \
                            ">> /bin/sh sh -c ./configure" \
                            ">> /usr/bin/make make -j12"
 
@@ -42,8 +42,13 @@
                            ">> /usr/bin/cmake cmake bulid" \
                            ">> /usr/bin/cmake cmake --build build"
 
-#define BUILD_SPAM()      "^dev-system/spam"               \
-                          ">> /usr/bin/cc cc nob.c -o nob" \
-                          ">> ./nob nob"
+#define BUILD_LIBGIT2()    "^dev-git/libgit2"           \
+                           "@build"                     \
+                           ">> /usr/bin/cmake cmake .." \
+                           ">> /usr/bin/cmake cmake --build ."
+
+#define BUILD_SPAM()       "^dev-system/spam"               \
+                           ">> /usr/bin/cc cc nob.c -o nob" \
+                           ">> ./nob nob"
 
 #endif // INSTRUCTIONS_H_INCLUDED

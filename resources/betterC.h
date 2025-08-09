@@ -68,6 +68,13 @@ typedef unsigned long int uptr;
 #endif // MAX_FMT_BUFFERS
 
 // @macros
+#define asm __asm__
+#define interrupt(c) __asm__("int"#c)
+#define __btrC_syscall4(rc, reg0, reg1, reg2, reg3) \
+  asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3) : "rcx", "r11", "memory")
+#define __btrC_syscall5(rc, reg0, reg1, reg2, reg3, reg4) \
+	 asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3), "r"(reg4): "rcx", "r11", "memory")
+
 #define BETTER_CTODO(s, ...)                       \
     do {                                           \
       printf(__FILE__"::"s"::TODO => "__VA_ARGS__);\
@@ -110,15 +117,6 @@ typedef unsigned long int uptr;
       da_reserve((da), (da)->count + 1);  \
       (da)->items[(da)->count++] = (item);\
     } while (0)
-
-// :macros
-#define asm __asm__
-
-#define __btrC_syscall4(rc, reg0, reg1, reg2, reg3) \
-  asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3) : "rcx", "r11", "memory")
-
-#define __btrC_syscall5(rc, reg0, reg1, reg2, reg3, reg4) \
-	 asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3), "r"(reg4): "rcx", "r11", "memory")
 
 #define Str(s)          strnew(s)
 #define Strs(...)       strsnew(__VA_ARGS__, NULL)
@@ -180,6 +178,7 @@ bool     i32pwr2(int n);
 string   string_new(char *ptr);
 strings  strings_new(char *first, ...);
 char*    strfmt(char *text, ...);
+void     strfree(char *s);
 void     strsout(char **s);
 long int strslen(char *const s[]);
 char*    strnoext(char *s);
@@ -190,6 +189,7 @@ char*    strrcreplace(char *s, char c, char r);
 char*    strrcreplace2(char *s, char e, char c, char r);
 char**   strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done
 void     strsfree(char **s);
+char*    strstostr(char **s); // @Note allocates memory! use free() or strfree() when done;
 /////////////////////////////////////////////////////
 
 // :fs
@@ -354,6 +354,13 @@ char *strfmt(char *text, ...) // from raylib
   return current;
 }
 
+void strfree(char *s)
+{
+  free(s);
+
+  return;
+}
+
 void strsout(char **s)
 {
   char **s_begin = NULL;
@@ -374,9 +381,9 @@ long int strslen(char *const s[])
   long int i = 0;
   long int length = 0;
   do {
-    length += strlen(s[i]) + 1;
+    length += strlen(s[i]);
     ++i;
-  } while (s[i] != NULL);
+  } while (*(s + i) != NULL);
   return length;
 }
 
@@ -615,6 +622,26 @@ void strsfree(char **s)
   free(s_begin);
 
   return;
+}
+
+char* strstostr(char **s)
+{
+  long int length = 0;
+  char **s_begin = NULL;
+  char *new = NULL;
+
+  s_begin = s;
+
+  new = malloc(sizeof(char) * (strslen(s) + 1));
+
+  while (*s_begin != NULL)
+  {
+    length = strlen(*s_begin);
+    memcpy(new + strlen(new), *s_begin, sizeof(char) * (length + 1));
+    ++s_begin;
+  }
+
+  return new;
 }
 /////////////////////////////////////////////////////
 //
@@ -960,26 +987,38 @@ int cmd_run(char *cmd[])
   if (!bSuccess)
   {
     BETTER_CERROR("betterC", "Failed to start process!");
-    return 1;
+    exit(1);
   }
 
   CloseHandle(piProcInfo.hThread);
+
+  return 0;
 #else
-  if (fork() == 0)
+  int rc = 0;
+  pid_t pid = 0;
+
+  pid = fork();
+
+  if (pid == 0)
   {
-    if (execv(cmd[0], cmd + 1) < 0)
+    if (execv(*cmd, cmd + 1) < 0)
     {
       BETTER_CERROR("betterC", "Failed to start process!");
-      return 1;
+      exit(1);
     }
   }
   else
   {
-    wait(NULL);
-  }
-#endif // WIN32 | UNIX
+    waitpid(pid, &rc, 0);
 
- return 0;
+    if (WIFEXITED(rc))
+      return WEXITSTATUS(rc);
+    else
+      return 1;
+  }
+
+  return 1;
+#endif // WIN32 | UNIX
 }
 
 #ifdef BETTER_C_ALL

@@ -45,35 +45,42 @@
 
 i32 main(i32 argc, i8 **argv)
 {
+  int rc = 0;
+
   if (argc > 1)
     ++argv;
 
-  if (strcmp(*argv, "--no-rebuild") != 0)
+  if (strcmp(*argv, "--no-rebuild") != 0) // Rebuild
   {
-    cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS" );
-    cmd( "./nob", "nob", "--no-rebuild", *(argv) );
+    rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS" );
+    if (rc)
+      return rc;
+
+    return cmd( "./nob", "nob", "--no-rebuild", *(argv) );
   }
-  else
+  else // Build
   {
     mkd("./build");
 
-    cmd( CC_PATH,
-         CC,
-         CFLAGS,
-         "-I"INCLUDE_BETTERC,
-         "-I"INCLUDE_GIT2,
-         "-L"INCLUDE_NGHTTP2,
-         "-L"INCLUDE_NGHTTP3,
-         "-L"INCLUDE_LIBARCHIVE,
-         "-L"INCLUDE_ZLIB,
-         "./src/main.c", "-o", "./build/spam",
-         "-L"LIBS_GIT2,
-         "-L"LIBS_NGHTTP2,
-         "-L"LIBS_NGHTTP3,
-         "-L"LIBS_LIBARCHIVE,
-         "-L"LIBS_ZLIB,
-         STATIC_LIBS,
-         "-DCURL_STATIC" );
+    rc = cmd( CC_PATH,
+              CC,
+              CFLAGS,
+              "-I"INCLUDE_BETTERC,
+              "-I"INCLUDE_GIT2,
+              "-L"INCLUDE_NGHTTP2,
+              "-L"INCLUDE_NGHTTP3,
+              "-L"INCLUDE_LIBARCHIVE,
+              "-L"INCLUDE_ZLIB,
+              "./src/main.c", "-o", "./build/spam",
+              "-L"LIBS_GIT2,
+              "-L"LIBS_NGHTTP2,
+              "-L"LIBS_NGHTTP3,
+              "-L"LIBS_LIBARCHIVE,
+              "-L"LIBS_ZLIB,
+              STATIC_LIBS,
+              "-DCURL_STATIC" );
+    if (rc)
+      return rc;
 
     if (argc > 2)
     {
@@ -152,16 +159,24 @@ i32 main(i32 argc, i8 **argv)
         BETTER_CLOG("nob", "Running Tests...");
 
         BETTER_CLOG("nob", "Test 00: Untar Gzip...");
-        cmd( "./untar", "untar" );
+        rc = cmd( "./untar", "untar" );
+        if (rc)
+          return rc;
 
         BETTER_CLOG("nob", "Test 01: Remove Extension...");
-        cmd( "./remove_extension", "remove_extension" );
+        rc = cmd( "./remove_extension", "remove_extension" );
+        if (rc)
+          return rc;
 
         BETTER_CLOG("nob", "Test 02: CMD Shell...");
-        cmd( "./cmd_sh", "cmd_sh" );
+        rc = cmd( "./cmd_sh", "cmd_sh" );
+        if (rc)
+          return rc;
 
         BETTER_CLOG("nob", "Test 03: Environment...");
-        cmd( "./environment", "environment" );
+        rc = cmd( "./environment", "environment" );
+        if (rc)
+          return rc;
       }
       else if (strcmp(*argv, "--update-git") == 0)
       {
@@ -172,6 +187,10 @@ i32 main(i32 argc, i8 **argv)
         cmd( "/usr/bin/git", "git", "add", "." );
         cmd( "/usr/bin/git", "git", "commit", "-m", "'update'" );
         cmd( "/usr/bin/git", "git", "push" );
+      }   
+      else if (strcmp(*argv, "--launch-gdb") == 0)
+      {
+        return cmd( "/usr/bin/gdb", "gdb", "./build/spam" );
       }
     }
   }

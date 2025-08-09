@@ -13,17 +13,17 @@ i32 untar_archive_copydata(struct archive *ar, struct archive *aw)
     r = archive_read_data_block(ar, &buff, &size, &offset);
 
     if (r == ARCHIVE_EOF)
-     return (ARCHIVE_OK);
+     return ARCHIVE_OK;
 
     if (r != ARCHIVE_OK)
-      return (r);
+      return r;
 
     r = archive_write_data_block(aw, buff, size, offset);
 
     if (r != ARCHIVE_OK)
     {
       SPAMERROR("libarchive", "archive_write_data_block() = \"%s\"", archive_error_string(aw));
-      return (r);
+      return r;
     }
   }
 
@@ -35,17 +35,20 @@ RCode untar_archive(i8 *filename, i8 *filter)
   struct archive *a = NULL;
   struct archive *ext = NULL;
   struct archive_entry *entry = NULL;
-  i32 r = 0;
+  bool is_root = true;
+  const i8 *root = NULL;
+  i8 *name = NULL;
+  i32 rc = 0;
 
-  if (filter == NULL)
-    return RC_NULL;
+  SPAMLOG("libarchive", "archive_untar(\"%s\")", filename);
 
   a = archive_read_new();
   ext = archive_write_disk_new();
   archive_write_disk_set_options(ext, ARCHIVE_EXTRACT_TIME);
   archive_read_support_format_tar(a);
 
-  switch (*filter) {
+  switch (*filter)
+  {
     case 'g':
     {
       archive_read_support_filter_gzip(a);
@@ -53,40 +56,47 @@ RCode untar_archive(i8 *filename, i8 *filter)
     case 'x':
     {
       archive_read_support_filter_xz(a);
-    } break; }
+    } break; 
+  }
 
-  r = archive_read_open_filename(a, filename, 10240);
+  rc = archive_read_open_filename(a, filename, 10240);
 
   for (;;) 
   {
-    r = archive_read_next_header(a, &entry);
+    rc = archive_read_next_header(a, &entry);
 
-    if (r == ARCHIVE_EOF)
+    if (is_root)
+    {
+      root = archive_entry_pathname(entry);
+      memcpy(filename, root, sizeof(i8) * (strlen(root) + 1));
+      strrcreplace(filename, '/', '\0');
+      is_root = !is_root;
+    }
+
+    if (rc == ARCHIVE_EOF)
       break;
 
-    if (r != ARCHIVE_OK)
+    if (rc != ARCHIVE_OK)
     {
       SPAMERROR("libarchive", "archive_read_next_header((archive *)%p) = \"%s\"", a, archive_error_string(a));
       return RC_UNTAR_ERROR;
     }
 
-    r = archive_write_header(ext, entry);
+    rc = archive_write_header(ext, entry);
 
-    if (r != ARCHIVE_OK)
+    if (rc != ARCHIVE_OK)
     {
       SPAMERROR("libarchive", "archive_write_header((archive *)%p) = \"%s\"", ext, archive_error_string(ext));
       return RC_UNTAR_ERROR;
     }
-
     else
     {
       untar_archive_copydata(a, ext);
-      r = archive_write_finish_entry(ext);
+      rc = archive_write_finish_entry(ext);
 
-      if (r != ARCHIVE_OK)
+      if (rc != ARCHIVE_OK)
       {
         SPAMERROR("libarchive", "archive_write_finish_entry((archive *)%p) = \"%s\"", ext, archive_error_string(ext));
-
         return RC_UNTAR_ERROR;
       }
     }
@@ -98,7 +108,7 @@ RCode untar_archive(i8 *filename, i8 *filter)
   archive_write_close(ext);
   archive_write_free(ext);
 
-  SPAMLOG("libarchive", "archive_untar(\"%s\") = 0", filename);
+  SPAMLOG("libarchive", "archive_untar(\"%s\") = RC_SUCCESS", filename);
 
   return RC_SUCCESS;
 }

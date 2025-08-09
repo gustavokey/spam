@@ -4,6 +4,7 @@
 #include "betterC.h"
 
 #include "archive.h"
+#include "archive_entry.h"
 
 #include "common.h"
 
@@ -238,3 +239,10 @@ i32 main(i32 argc, i8 **argv)
 #include "clone.c"
 #include "untar.c"
 #include "build.c"
+;
+i8*     pkgs_find_url(i8 *repo, i8 *pkg); // Returns the pointer to the matching package url
+bool    pkgs_is_valid(i8 *repo, i8 *pkg); // TODO: better name
+i32     pkgs_https_download(i8 *url, i8 *path);
+RCode   pkgs_download(string repository, string homepath, i8 *filepath, i8 *pkg, u8 *type);
+
+#endif // DOWNLOAD_H_INCLUDED
