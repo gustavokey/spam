@@ -157,7 +157,7 @@ i32 main(i32 argc, i8 **argv)
         Raw_Time = time(NULL);
         timeinfo = localtime(&Raw_Time);
         cmd( "/usr/bin/git", "git", "add", "." );
-        cmd( "/usr/bin/git", "git", "commit", "-m", asctime(timeinfo) );
+        cmd( "/usr/bin/git", "git", "commit", "-m", fmt("nob --update-git @ %s", asctime(timeinfo)) );
         cmd( "/usr/bin/git", "git", "push" );
       }   
       else if (strcmp(*argv, "--launch-gdb") == 0)
