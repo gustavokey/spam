@@ -177,12 +177,20 @@ i32 main(i32 argc, i8 **argv)
 
         changedir("git/spam");
 
+        rc = cmd( "/usr/bin/git", "git", "add", "." );
+        if (rc)
+          return rc;
+
         Raw_Time = time(NULL);
         timeinfo = localtime(&Raw_Time);
 
-        cmd( "/usr/bin/git", "git", "add", "." );
-        cmd( "/usr/bin/git", "git", "commit", "-m", fmt("nob --update-git @ %s", asctime(timeinfo)) );
-        cmd( "/usr/bin/git", "git", "push" );
+        rc = cmd( "/usr/bin/git", "git", "commit", "-m", fmt("nob --update-git @ %s", asctime(timeinfo)) );
+        if (rc)
+          return rc;
+
+        rc = cmd( "/usr/bin/git", "git", "push" );
+        if (rc)
+          return rc;
       }   
       else if (strcmp(*argv, "--launch-gdb") == 0)
       {
