@@ -75,22 +75,25 @@ typedef unsigned long int uptr;
 #define __btrC_syscall5(rc, reg0, reg1, reg2, reg3, reg4) \
 	 asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3), "r"(reg4): "rcx", "r11", "memory")
 
-#define BETTER_CTODO(s, ...)                       \
-    do {                                           \
-      printf(__FILE__"::"s"::TODO => "__VA_ARGS__);\
-      printf("\n");                                \
+#define BETTER_CTODO(s, ...)                                   \
+    do {                                                       \
+      printf("%s::"s":%d => ", __FILE__, __LINE__);            \
+      printf(__VA_ARGS__);                                     \
+      printf("\n");                                            \
     } while (0)
 
-#define BETTER_CLOG(s, ...)                  \
-    do {                                     \
-      printf(__FILE__"::"s" => "__VA_ARGS__);\
-      printf("\n");                          \
+#define BETTER_CLOG(s, ...)                                    \
+    do {                                                       \
+      printf("%s::"s":%d => ", __FILE__, __LINE__);            \
+      printf(__VA_ARGS__);                                     \
+      printf("\n");                                            \
     } while (0)
 
 #define BETTER_CERROR(s, ...)                                                                                           \
     do {                                                                                                                \
       printf("====[ ERROR ]==================================================================================..." "\n");\
-      printf("%s::"s":%d => "__VA_ARGS__, __FILE__, __LINE__);                                                          \
+      printf("%s::"s":%d => ", __FILE__, __LINE__);                                                                     \
+      printf(__VA_ARGS__);                                                                                              \
       printf("\n");                                                                                                     \
       printf("===============================================================================================..." "\n");\
     } while (0)
@@ -1151,6 +1154,9 @@ int cmd_run2(char **s, char *cmd[]) // TODO: better name
 {
   char **arguments = NULL;
   int rc = 0;
+
+  if (s == NULL && cmd == NULL)
+    return 1;
 
   arguments = strscatstrs(cmd, s);
 

@@ -79,7 +79,7 @@ i32 main(i32 argc, i8 **argv)
 
   if (strcmp(*argv, "--no-rebuild") != 0) // Rebuild
   {
-    rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS" );
+    rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS", "-DUSE_GCC" );
     if (rc)
       return rc;
 
