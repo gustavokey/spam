@@ -52,7 +52,7 @@
                              ">> /usr/bin/cmake cmake --build ."
 
 #define PACKAGE_OPENSSL()    "^dev-libs/openssl https://github.com/openssl/openssl/releases/download/openssl-3.5.2/openssl-3.5.2.tar.gz" \
-                             ">> /bin/sh -c ./Configure" \
+                             ">> /bin/sh sh -c ./Configure" \
                              ">> /usr/bin/make make -j12"
 
 #define PACKAGE_NGHTTP2()    "^dev-libs/nghttp2 https://github.com/nghttp2/nghttp2/releases/download/v1.66.0/nghttp2-1.66.0.tar.gz" \
