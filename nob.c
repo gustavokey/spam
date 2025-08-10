@@ -3,12 +3,12 @@
 
 #include <time.h>
 
-#ifdef USE_GCC
-#define CC      "gcc"
-#define CC_PATH "/usr/bin/"CC
+#ifdef USE_TCC
+#  define CC      "tcc"
+#  define CC_PATH "/usr/local/bin/"CC
 #else
-#define CC      "tcc"
-#define CC_PATH "/usr/local/bin/"CC
+#  define CC      "gcc"
+#  define CC_PATH "/usr/bin/"CC
 #endif // USE_GCC || USE_TCC
 
 #ifdef DEBUG_SYMBOLS
@@ -79,11 +79,23 @@ i32 main(i32 argc, i8 **argv)
 
   if (strcmp(*argv, "--no-rebuild") != 0) // Rebuild
   {
-    rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS", "-DUSE_GCC" );
-    if (rc)
-      return rc;
+    if (strcmp(*(argv), "--tcc") == 0)
+    {
+      rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS", "-DUSE_TCC" );
+      if (rc)
+        return rc;
 
-    return cmd( "./nob", "nob", "--no-rebuild", *(argv) );
+      return cmd( "./nob", "nob", "--no-rebuild", *(argv + 1) );
+    }
+    else
+    {
+      rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS" );
+      if (rc)
+        return rc;
+
+      return cmd( "./nob", "nob", "--no-rebuild", *(argv) );
+    }
+
   }
   else // Build
   {
