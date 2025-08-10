@@ -123,6 +123,7 @@ typedef unsigned long int uptr;
 #define fmt(s, ...)     strfmt(s, __VA_ARGS__, NULL)
 #define mkd(...)        mkdirs((char *[]){ __VA_ARGS__, NULL })
 #define cmd(...)        cmd_run((char *[]){ __VA_ARGS__, NULL })
+#define cmd2(s, ...)    cmd_run2(s, (char *[]){ __VA_ARGS__, NULL })
 #define da_free(da)     free((da).items)
 #define string_free(s)  free((void *)(s).ptr)
 #define strings_free(s) free((s).items)
@@ -181,6 +182,7 @@ char*    strfmt(char *text, ...);
 void     strfree(char *s);
 void     strsout(char **s);
 long int strslen(char *const s[]);
+long int strscount(char *const s[]);
 char*    strnoext(char *s);
 char*    strnoext2(char *s, int n);
 long int strcindex(char *s, char c); // @Note Returns index of the first character occurrence
@@ -190,6 +192,7 @@ char*    strrcreplace2(char *s, char e, char c, char r);
 char**   strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done
 void     strsfree(char **s);
 char*    strstostr(char **s); // @Note allocates memory! use free() or strfree() when done;
+char**   strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done;
 /////////////////////////////////////////////////////
 
 // :fs
@@ -410,6 +413,25 @@ char *strnoext(char *s)
   return s;
 }
 
+long int strscount(char *const s[])
+{
+  char * const*ptr = NULL;
+  long int count = 0;
+
+  if (s == NULL)
+    return 0;
+
+  ptr = s;
+
+  while (*ptr != NULL)
+  {
+    ++count;
+    ++ptr;
+  }
+
+  return count;
+}
+
 char *strnoext2(char *s, int n)
 {
   char *ext = NULL;
@@ -616,15 +638,12 @@ void strsfree(char **s)
     ++s;
   }
 
-  free(*s);
-  *s = NULL;
-
   free(s_begin);
 
   return;
 }
 
-char* strstostr(char **s)
+char *strstostr(char **s)
 {
   long int length = 0;
   char **s_begin = NULL;
@@ -642,6 +661,46 @@ char* strstostr(char **s)
   }
 
   return new;
+}
+
+char **strscatstrs(char **s0, char **s1)
+{
+  char **cs0 = NULL;
+  char **cs1 = NULL;
+  char **new = NULL;
+  char **begin = NULL;
+  long int length = 0;
+
+  if (s0 == NULL && s1 == NULL)
+    return NULL;
+
+  new = (char **)malloc(sizeof(char *) * (strscount(s0) + strscount(s1) + 1));
+
+  begin = new;
+  cs0 = s0;
+  cs1 = s1;
+
+  while (cs0 != NULL && *cs0 != NULL)
+  {
+    length = strlen(*cs0);
+    *new = (char *)malloc(sizeof(char) * (length + 1));
+    memcpy(*new, *cs0, sizeof(char) * (length + 1));
+    ++new;
+    ++cs0;
+  }
+
+  while (cs1 != NULL && *cs1 != NULL)
+  {
+    length = strlen(*cs1);
+    *new = (char *)malloc(sizeof(char) * (length + 1));
+    memcpy(*new, *cs1, sizeof(char) * (length + 1));
+    ++new;
+    ++cs1;
+  }
+
+  *new = NULL;
+
+  return begin;
 }
 /////////////////////////////////////////////////////
 //
@@ -1087,6 +1146,20 @@ int cmd_run_str(char *cmd)
   return 0;
 }
 #endif // BETTER_C_ALL
+
+int cmd_run2(char **s, char *cmd[]) // TODO: better name
+{
+  char **arguments = NULL;
+  int rc = 0;
+
+  arguments = strscatstrs(cmd, s);
+
+  rc = cmd_run(arguments);
+
+  strsfree(arguments);
+
+  return rc;
+}
 /////////////////////////////////////////////////////
 //
 // @misc
