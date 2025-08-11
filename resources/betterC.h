@@ -128,6 +128,7 @@ typedef unsigned long int uptr;
 #define cmd(...)        cmd_run((char *[]){ __VA_ARGS__, NULL })
 #define cmd2(s, ...)    cmd_run2(s, (char *[]){ __VA_ARGS__, NULL })
 #define da_free(da)     free((da).items)
+#define bytes_free(s)   free((void *)s.data)
 #define string_free(s)  free((void *)(s).ptr)
 #define strings_free(s) free((s).items)
 #ifdef BETTER_C_ASSERT
@@ -210,6 +211,7 @@ bool            changedir(char *dir);
 btrC_Rawbytes   file_bytes(char *path);  // @Note allocates memory! use free(*.data)
 btrC_String     file_string(char *path); // @Note allocates memory! use string_free()
 int             file_print(char *path);
+int             file_printhex(char *path);
 void            file_write(char *path, char *data); // @Warning deprecated
 void            file_write_raw(char *path, long long int size, unsigned char *data);
 void            file_append(char *path, char *data);
@@ -769,14 +771,59 @@ bool changedir(char *dir)
 
 int file_print(char *path)
 {
-  FILE *f = fopen(path, "r");
-  if (f == NULL) return -1;
+  FILE *f = NULL;
   char c;
+
+  f = fopen(path, "r");
+
+  if (f == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: empty path");
+    return 1;
+  }
 
   while ((c = fgetc(f)) != EOF)
     printf("%c", c);
 
   fclose(f);
+  return 0;
+}
+
+int file_printhex(char *path)
+{
+  btrC_Rawbytes bytes = {0};
+  long long int i = 0;
+
+  if (path == NULL)
+  {
+    BETTER_CERROR("betterC", "(i8 *)null: empty path");
+    return 1;
+  }
+
+  bytes = file_bytes(path);
+
+  if (bytes.data == NULL)
+  {
+    BETTER_CERROR("betterC", "(u8 *)null: empty data");
+    return 1;
+  }
+
+  while (i != bytes.size)
+  {
+    if (i % 10 == 0)
+      printf("\n");
+
+    if (*(bytes.data + i) <= 0xF)
+      printf(" \\0x0%X", *(bytes.data + i));
+    else
+      printf(" \\0x%X", *(bytes.data + i));
+
+    ++i;
+  }
+  printf("\n");
+
+  bytes_free(bytes);
+
   return 0;
 }
 
@@ -877,7 +924,7 @@ bool file_copy(char *base, char **srcs)
   char *finaldir = NULL;
   long long int base_length = 0;
   long long int files_length = 0;
-  btrC_String content = {0};
+  btrC_Rawbytes content = {0};
 
   base_length = strlen(base);
   files = srcs;
@@ -902,11 +949,11 @@ bool file_copy(char *base, char **srcs)
     mkdirs((char *[]){ full, NULL });
     *finaldir = '/';
 
-    content = file_string(*files);
-    file_write(full, content.ptr);
+    content = file_bytes(*files);
+    file_write_raw(full, content.size, content.data);
 
-    memset(content.ptr, 0, sizeof(char) * content.length);
-    string_free(content);
+    memset(content.data, 0, sizeof(char) * content.size);
+    bytes_free(content);
 
     BETTER_CLOG("betterC", "'%s' -> '%s'", *files, full);
 
@@ -1238,3 +1285,4 @@ void __assert_fail(const char *expr, const char *file, int line, const char *fun
 
  // - Hello person reading this, I hope that you had a wonderful day || afternoon || night!
 //           - G.
+ 
