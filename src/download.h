@@ -17,6 +17,6 @@ i8*     download_get_url_ptr(i8 *instructions, i8 *pkg); // Returns the pointer 
 bool    download_url_find(i8 *instructions, i8 *pkg);
 i32     download_git_clone(i8 *url, i8 *path);
 i32     download_curl_https(i8 *url, i8 *path);
-RCode   download_package(string instructions, string homepath, i8 *filepath, i8 *pkg, u8 *type);
+RCode   download_package(btrC_String instructions, btrC_String homepath, i8 *filepath, i8 *pkg, u8 *type);
 
 #endif // DOWNLOAD_H_INCLUDED

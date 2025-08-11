@@ -205,7 +205,7 @@ i32 download_curl_https(i8 *url, i8 *path)
   return 0;
 }
 
-RCode download_package(string instructions, string homepath, i8 *filepath, i8 *pkg, u8 *type)
+RCode download_package(btrC_String instructions, btrC_String homepath, i8 *filepath, i8 *pkg, u8 *type)
 {
   i8 rc       = 0;
   i8 *pkgname = NULL;
@@ -219,7 +219,7 @@ RCode download_package(string instructions, string homepath, i8 *filepath, i8 *p
 
   if (!pURL)
   {
-    SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
+    SPAMLOG("spam", "download_package((btrC_String)%p, (btrC_String)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
     return RC_URL_UNKNOWN;
   }
 
@@ -227,7 +227,7 @@ RCode download_package(string instructions, string homepath, i8 *filepath, i8 *p
 
   if (pURLend == NULL)
   {
-    SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
+    SPAMLOG("spam", "download_package((btrC_String)%p, (btrC_String)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
     return RC_URL_UNKNOWN;
   }
 
@@ -245,7 +245,7 @@ RCode download_package(string instructions, string homepath, i8 *filepath, i8 *p
   {
     case URLTYPE_UNKNOWN:
     {
-      SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
+      SPAMLOG("spam", "download_package((btrC_String)%p, (btrC_String)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
       return false;
     } break;
     case URLTYPE_GIT:
@@ -263,14 +263,14 @@ RCode download_package(string instructions, string homepath, i8 *filepath, i8 *p
     } break;
     default:
     {
-      SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
+      SPAMLOG("spam", "download_package((btrC_String)%p, (btrC_String)%p, (i8*)%p, \"%s\", %d) = RC_URL_UNKNOWN", &instructions, &homepath, filepath, pkg, *type);
       return RC_UNKNOWN_ERROR;
     } break;
   }
 
   *pURLend = '"';
 
-  SPAMLOG("spam", "download_package((string)%p, (string)%p, (i8*)%p, \"%s\", %d) = RC_SUCCESS", &instructions, &homepath, filepath, pkg, *type);
+  SPAMLOG("spam", "download_package((btrC_String)%p, (btrC_String)%p, (i8*)%p, \"%s\", %d) = RC_SUCCESS", &instructions, &homepath, filepath, pkg, *type);
 
   return RC_SUCCESS;
 }

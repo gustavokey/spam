@@ -22,6 +22,12 @@ enum ArgumentOptions {
   OPTION_COUNT = OPTION_SYNC + 1,
 };
 
+global i8 *options[] = {
+  [OPTION_ASK]  = "-a",
+  [OPTION_LIST] = "-l",
+  [OPTION_SYNC] = "--sync",
+};
+
 enum ReturnCodes {
   RC_SUCCESS,
   RC_NULL,
@@ -39,16 +45,11 @@ enum ReturnCodes {
   RC_CURL_ERROR,
   RC_CURL_EMPTY_FILE,
   RC_UNTAR_ERROR,
+  RC_BUILD_CMD_FAILED,
   RC_BUFFER_OVERFLOW,
   RC_UNKNOWN_ERROR,
 
   CODES_COUNT = RC_UNKNOWN_ERROR + 1,
-};
-
-global i8 *options[] = {
-  [OPTION_ASK]  = "-a",
-  [OPTION_LIST] = "-l",
-  [OPTION_SYNC] = "--sync",
 };
 
 global i8 *rcodes[] = {
@@ -68,26 +69,27 @@ global i8 *rcodes[] = {
   [RC_CURL_ERROR]            = "RC_CURL_ERROR",
   [RC_CURL_EMPTY_FILE]       = "RC_CURL_EMPTY_FILE",
   [RC_UNTAR_ERROR]           = "RC_UNTAR_ERROR",
+  [RC_BUILD_CMD_FAILED]      = "RC_BUILD_CMD_FAILED",
   [RC_BUFFER_OVERFLOW]       = "RC_BUFFER_OVERFLOW",
   [RC_UNKNOWN_ERROR]         = "RC_UNKNOWN_ERROR",
 };
 
-string packages_path(void);
-i8*    find_package(i8 *instructions, i8 *pkg);
-void   validate_packages(i8 *file, i8 **pkgs);
-void   help(void);
+btrC_String packages_path(void);
+i8*         find_package(i8 *instructions, i8 *pkg);
+void        validate_packages(i8 *file, i8 **pkgs);
+void        help(void);
 
 i32 main(i32 argc, i8 **argv)
 {
-  bool  arg              = false;
-  RCode rc               = 0;
-  u8    in               = 0;
-  i8    sel              = 0;
-  i8*   flag             = NULL;
-  i8**  packages         = NULL;
-  i8*   pathbase         = NULL;
-  string packagespath    = {0};
-  string instructions    = {0};
+  bool  arg                   = false;
+  RCode rc                    = 0;
+  u8    in                    = 0;
+  i8    sel                   = 0;
+  i8*   flag                  = NULL;
+  i8**  packages              = NULL;
+  i8*   pathbase              = NULL;
+  btrC_String packagespath    = {0};
+  btrC_String instructions    = {0};
   i8 filepath[FILEPATH_BUFFER + NAME_BUFFER] = {0};
 
 // ==== Args Check ================================================================================================================...
@@ -103,7 +105,7 @@ i32 main(i32 argc, i8 **argv)
 
   flag = *argv;
 
-  for (i8 i = 0; i < OPTION_COUNT && !arg; ++i)
+  for (i32 i = 0; i < OPTION_COUNT && !arg; ++i)
     { sel = i; arg = strcmp(flag, options[i]) == 0 ? true : false; }
 
   if (!arg)
@@ -127,10 +129,12 @@ i32 main(i32 argc, i8 **argv)
       else
         printf("%s\n", instructions.ptr);
     } break;
+
     case OPTION_SYNC: {
       pathbase = fmt("%s/"SPAM_PATH, getenv("HOME"));
       file_copy(pathbase, (char *[]){ "src/instructions.h", NULL });
     } break;
+
     case OPTION_ASK: {
       if (packagespath.length < 1)
       {
@@ -175,6 +179,7 @@ i32 main(i32 argc, i8 **argv)
         return rc;
       }
     } break;
+
     default: {
       SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
     } break;
@@ -187,10 +192,10 @@ i32 main(i32 argc, i8 **argv)
   return rc;
 }
 
-string packages_path(void)
+btrC_String packages_path(void)
 {
   i8 *home = NULL;
-  string path = {0};
+  btrC_String path = {0};
 
   home = getenv("HOME");
 
@@ -198,7 +203,7 @@ string packages_path(void)
 
   mkd(path.ptr);
 
-  SPAMLOG("spam", "pkgs_packages_path(void) = (string)%p", &path);
+  SPAMLOG("spam", "pkgs_packages_path(void) = (btrC_String)%p", &path);
 
   return path;
 }
@@ -260,6 +265,7 @@ void validate_packages(i8 *file, i8 **pkgs)
   printf("====[ System's Package Manager ]===============================================================..." "\n");
   printf("\n");
   printf("Selected packages:\n");
+
   while (*packages != NULL)
   {
     if (strcmp(*packages, rcodes[RC_PACKAGE_UNKNOWN]) != 0)
@@ -267,6 +273,7 @@ void validate_packages(i8 *file, i8 **pkgs)
 
     ++packages;
   }
+
   printf("\n");
   printf("===============================================================================================..." "\n");
   printf("\n");

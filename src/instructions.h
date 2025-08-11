@@ -63,8 +63,12 @@
                              ">> /bin/sh -c ./configure" \
                              ">> /usr/bin/make make -j12"
 
+#define PACKAGE_LIBHTTP      "^dev-libs/libhttp https://github.com/lammertb/libhttp.git" \
+                             ">> /usr/bin/make make -j12"
+
 #define PACKAGE_SPAM()       "^dev-system/spam https://codeberg.org/m4ya/spam.git" \
                              ">> /usr/bin/cc cc nob.c -o nob" \
                              ">> ./nob nob"
+
 
 #endif // INSTRUCTIONS_H_INCLUDED

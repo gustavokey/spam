@@ -1,9 +1,9 @@
 #ifndef BUILD_C_INCLUDED
 #define BUILD_C_INCLUDED
 
-string build_instructions_load(void)
+btrC_String build_instructions_load(void)
 {
-  string instructions = {0};
+  btrC_String instructions = {0};
   i8 *home = NULL;
 
   home = getenv("HOME");
@@ -12,20 +12,20 @@ string build_instructions_load(void)
 
   if (instructions.ptr == NULL)
   {
-    SPAMLOG("spam", "build_instructions_load(void) = (string){0}");
-    return (string){ .ptr = NULL, .length = 0 };
+    SPAMLOG("spam", "build_instructions_load(void) = (btrC_String){0}");
+    return (btrC_String){ .ptr = NULL, .length = 0 };
   }
 
-  SPAMLOG("spam", "build_instructions_load(void) = (string)%p", &instructions);
+  SPAMLOG("spam", "build_instructions_load(void) = (btrC_String)%p", &instructions);
 
   return instructions;
 }
 
-void build_instructions_unload(string builds)
+void build_instructions_unload(btrC_String builds)
 {
   string_free(builds);
 
-  SPAMLOG("spam", "build_instructions_unload((string)) = (void)");
+  SPAMLOG("spam", "build_instructions_unload((btrC_String)) = (void)");
 
   return;
 }
@@ -36,6 +36,7 @@ RCode build_package(i8 *instructions, i8 *pkg)
   i8 *cmd_end            = NULL;
   i8 *fpkg               = NULL;
   bool done              = false;
+  i32 rc                 = 0;
 
   if (instructions == NULL)
     return RC_INSTRUCTIONS_NULL;
@@ -58,7 +59,9 @@ RCode build_package(i8 *instructions, i8 *pkg)
 
     cmd_end = strrcreplace2(cmd_begin, '\n', '"', '\0');
 
-    cmd_run_str(cmd_begin);
+    rc = cmd_run_str(cmd_begin);
+    if (rc)
+      return RC_BUILD_CMD_FAILED;
 
     *cmd_end = '"';
 
@@ -163,7 +166,7 @@ void build_should_setenv(i8 *instructions)
   return;
 }
 
-RCode build_routine(string instructions, string homepath, i8 *filepath, i8 **pkgs)
+RCode build_routine(btrC_String instructions, btrC_String homepath, i8 *filepath, i8 **pkgs)
 {
   u8 rc = 0;
   u8 type = 0;
@@ -174,7 +177,7 @@ RCode build_routine(string instructions, string homepath, i8 *filepath, i8 **pkg
 
     if (rc != RC_SUCCESS)
     {
-      SPAMERROR("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
+      SPAMERROR("spam", "build_routine((btrC_String *)%p, (i8 *)%p, (btrC_String *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
       return rc;
     }
 
@@ -202,7 +205,7 @@ RCode build_routine(string instructions, string homepath, i8 *filepath, i8 **pkg
 
   if (*(pkgs + 1) == NULL)
   {
-    SPAMLOG("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
+    SPAMLOG("spam", "build_routine((btrC_String *)%p, (i8 *)%p, (btrC_String *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
     return rc;
   }
 
@@ -212,7 +215,7 @@ RCode build_routine(string instructions, string homepath, i8 *filepath, i8 **pkg
 
   build_routine(instructions, homepath, filepath, pkgs);
 
-  SPAMLOG("spam", "build_routine((string *)%p, (i8 *)%p, (string *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
+  SPAMLOG("spam", "build_routine((btrC_String *)%p, (i8 *)%p, (btrC_String *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
 
   return rc;
 }

@@ -79,13 +79,13 @@ i32 main(i32 argc, i8 **argv)
 
   if (strcmp(*argv, "--no-rebuild") != 0) // Rebuild
   {
-    if (strcmp(*(argv), "--tcc") == 0)
+    if (strcmp(*(argv), "--tcc") == 0) // Choose the compiler
     {
       rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS", "-DUSE_TCC" );
       if (rc)
         return rc;
 
-      return cmd( "./nob", "nob", "--no-rebuild", *(argv + 1) );
+      return cmd2( (argv + 1), "./nob", "nob", "--no-rebuild" );
     }
     else
     {
@@ -93,7 +93,7 @@ i32 main(i32 argc, i8 **argv)
       if (rc)
         return rc;
 
-      return cmd( "./nob", "nob", "--no-rebuild", *(argv) );
+      return cmd2( argv, "./nob", "nob", "--no-rebuild" );
     }
 
   }

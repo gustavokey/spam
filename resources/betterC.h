@@ -135,16 +135,21 @@ typedef unsigned long int uptr;
 #endif
 
 // @structures
-typedef struct string {
+typedef struct btrC_Rawbytes {
+  unsigned char *data;
+  long long int size;
+} btrC_Rawbytes;
+
+typedef struct btrC_String {
   char *ptr;
   unsigned long long int length;
-} string;
+} btrC_String;
 
-typedef struct strings {
-  string *items;
+typedef struct btrC_Strings {
+  btrC_String *items;
   unsigned long long int count;
   unsigned long long int capacity;
-} strings;
+} btrC_Strings;
 
 typedef struct btrC_files {
     char **paths;
@@ -179,32 +184,34 @@ void     i32swap(int *n, int *m);
 bool     i32pwr2(int n);
 
 // :string
-string   string_new(char *ptr);
-strings  strings_new(char *first, ...);
-char*    strfmt(char *text, ...);
-void     strfree(char *s);
-void     strsout(char **s);
-long int strslen(char *const s[]);
-long int strscount(char *const s[]);
-char*    strnoext(char *s);
-char*    strnoext2(char *s, int n);
-long int strcindex(char *s, char c); // @Note Returns index of the first character occurrence
-char*    strcreplace(char *s, char c, char r);
-char*    strrcreplace(char *s, char c, char r);
-char*    strrcreplace2(char *s, char e, char c, char r);
-char**   strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done
-void     strsfree(char **s);
-char*    strstostr(char **s); // @Note allocates memory! use free() or strfree() when done;
-char**   strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done;
+btrC_String  string_new(char *ptr);
+btrC_Strings strings_new(char *first, ...);
+char*        strfmt(char *text, ...);
+void         strfree(char *s);
+void         strsout(char **s);
+long int     strslen(char *const s[]);
+long int     strscount(char *const s[]);
+char*        strnoext(char *s);
+char*        strnoext2(char *s, int n);
+long int     strcindex(char *s, char c); // @Note Returns index of the first character occurrence
+char*        strcreplace(char *s, char c, char r);
+char*        strrcreplace(char *s, char c, char r);
+char*        strrcreplace2(char *s, char e, char c, char r);
+char**       strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done
+void         strsfree(char **s);
+char*        strstostr(char **s); // @Note allocates memory! use free() or strfree() when done;
+char**       strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done;
 /////////////////////////////////////////////////////
 
 // :fs
 void            mkdir_check(char *dir);
 void            mkdirs(char **dirs);
 bool            changedir(char *dir);
-string          file_string(char *path);
+btrC_Rawbytes   file_bytes(char *path);  // @Note allocates memory! use free(*.data)
+btrC_String     file_string(char *path); // @Note allocates memory! use string_free()
 int             file_print(char *path);
-void            file_write(char *path, char *data);
+void            file_write(char *path, char *data); // @Warning deprecated
+void            file_write_raw(char *path, long long int size, unsigned char *data);
 void            file_append(char *path, char *data);
 long long int   file_size(char *path);
 bool            file_copy(char *base, char **srcs);
@@ -290,17 +297,17 @@ bool i32pwr2(int n)
 // @string
 //
 
-string strnew(char *ptr)
+btrC_String strnew(char *ptr)
 {
   int len = strlen(ptr);
-  string s = (string){ .ptr = ptr, .length = len};
+  btrC_String s = (btrC_String){ .ptr = ptr, .length = len};
   return s;
 }
 
-strings strsnew(char *first, ...)
+btrC_Strings strsnew(char *first, ...)
 {
-  strings s = {0};
-  string temp = {0};
+  btrC_Strings s = {0};
+  btrC_String temp = {0};
 
   char *arg;
 
@@ -581,19 +588,19 @@ char **strsplit(char *s, char c)
   s_nospace = alloca(sizeof(char*) * (length + 1));
 
   s_begin = s;
-    while (*s != '\0')
+  while (*s != '\0')
+  {
+    *s_nospace = *s;
+
+    if (*s == c)
     {
-      *s_nospace = *s;
-
-      if (*s == c)
-      {
-        *s_nospace = '\0';
-        ++count;
-      }
-
-      ++s;
-      ++s_nospace;
+      *s_nospace = '\0';
+      ++count;
     }
+
+    ++s;
+    ++s_nospace;
+  }
   *s_nospace = '\0';
   s          = s_begin;
   s_nospace  = s_nospace - length;
@@ -668,10 +675,10 @@ char *strstostr(char **s)
 
 char **strscatstrs(char **s0, char **s1)
 {
-  char **cs0 = NULL;
-  char **cs1 = NULL;
-  char **new = NULL;
-  char **begin = NULL;
+  char **cs0      = NULL;
+  char **cs1      = NULL;
+  char **new      = NULL;
+  char **begin    = NULL;
   long int length = 0;
 
   if (s0 == NULL && s1 == NULL)
@@ -766,37 +773,23 @@ int file_print(char *path)
   if (f == NULL) return -1;
   char c;
 
-  while ((c = fgetc(f)) != EOF) printf("%c", c);
+  while ((c = fgetc(f)) != EOF)
+    printf("%c", c);
 
   fclose(f);
   return 0;
 }
 
-void file_write(char *path, char *data)
-{
-  FILE *f = fopen(path, "w");
-  fprintf(f, "%s", data);
-  fclose(f);
-}
-
-void file_append(char *path, char *data)
-{
-  FILE *f = fopen(path, "a");
-  fprintf(f, "%s", data);
-  fclose(f);
-}
-
-// @Note heap allocation
-string file_string(char *path)
+btrC_String file_string(char *path)
 {
   FILE *f;
-  string s = {0};
+  btrC_String s = {0};
   unsigned long long int i = 0;
   unsigned long long int size = 0;
   char c;
 
   f = fopen(path, "r");
-  if (f == NULL) return (string){0};
+  if (f == NULL) return (btrC_String){0};
 
   size = file_size(path);
   s.length = size;
@@ -812,13 +805,66 @@ string file_string(char *path)
   return s;
 }
 
+void file_write(char *path, char *data)
+{
+  FILE *f = NULL;
+
+  f = fopen(path, "w");
+
+  fprintf(f, "%s", data);
+
+  fclose(f);
+}
+
+btrC_Rawbytes file_bytes(char *path)
+{
+  FILE *f;
+  btrC_Rawbytes file = {0};
+  long long int size = 0;
+
+  f = fopen(path, "rb");
+  size = file_size(path) + 1;
+
+  file.data = (unsigned char*)malloc(sizeof(unsigned char) * (size + 1));
+  file.size = fread(file.data, sizeof(unsigned char), (size + 1), f);
+
+  fclose(f);
+
+  return file;
+}
+
+void file_write_raw(char *path, long long int size, unsigned char *data)
+{
+  FILE *f = NULL;
+
+  f = fopen(path, "wb");
+
+  fwrite(data, sizeof(unsigned char), size + 1, f);
+
+  fclose(f);
+
+  return;
+}
+
+void file_append(char *path, char *data)
+{
+  FILE *f = NULL;
+
+  f = fopen(path, "a");
+
+  fprintf(f, "%s", data);
+
+  fclose(f);
+}
+
 long long int file_size(char *path)
 {
-  FILE *f = fopen(path, "r");
+  FILE *f = fopen(path, "rb");
   long long int size = 0;
   fseek(f, 0, SEEK_END);
 
-  if ( ( size = ftell(f) ) < 1) return -1;
+  if ( ( size = ftell(f) ) < 1)
+    return -1;
 
   fclose(f);
   return size;
@@ -831,7 +877,7 @@ bool file_copy(char *base, char **srcs)
   char *finaldir = NULL;
   long long int base_length = 0;
   long long int files_length = 0;
-  string content = {0};
+  btrC_String content = {0};
 
   base_length = strlen(base);
   files = srcs;
