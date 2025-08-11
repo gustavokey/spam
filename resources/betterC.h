@@ -886,7 +886,7 @@ void file_write_raw(char *path, long long int size, unsigned char *data)
 
   f = fopen(path, "wb");
 
-  fwrite(data, sizeof(unsigned char), size + 1, f);
+  fwrite(data, sizeof(unsigned char), size, f);
 
   fclose(f);
 
@@ -1285,4 +1285,3 @@ void __assert_fail(const char *expr, const char *file, int line, const char *fun
 
  // - Hello person reading this, I hope that you had a wonderful day || afternoon || night!
 //           - G.
- 

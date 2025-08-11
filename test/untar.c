@@ -118,4 +118,3 @@ i32 copy_data(struct archive *ar, struct archive *aw)
   		}
  	}
 }
-o
