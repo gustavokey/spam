@@ -19,6 +19,5 @@
 #define INSTRUCTIONS_PATH SPAM_PATH"/src/instructions.h"
 
 #define RCode u8
-#define global static const
 
 #endif // CONFIG_H_INCLUDED

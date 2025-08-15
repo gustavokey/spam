@@ -59,7 +59,7 @@ void clone_progress_stdout(const progress_data *pd)
   return;
 }
 
-i32 clone_fetch_progress(const git_indexer_progress *stats, void *payload)
+s32 clone_fetch_progress(const git_indexer_progress *stats, void *payload)
 {
   static bool log = true;
 
@@ -80,7 +80,7 @@ i32 clone_fetch_progress(const git_indexer_progress *stats, void *payload)
   return 0;
 }
 
-void clone_checkout_progress(const i8 *path, u64 current, u64 total, void *payload)
+void clone_checkout_progress(const s8 *path, u64 current, u64 total, void *payload)
 {
   static bool log = true;
 

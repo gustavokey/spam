@@ -12,11 +12,11 @@ typedef enum URLType {
   URLTYPE_COUNT = URLTYPE_UNKNOWN + 1,
 } URLType;
 
-URLType download_url_type(i8 *url);
-i8*     download_get_url_ptr(i8 *instructions, i8 *pkg); // Returns the pointer to the matching package url
-bool    download_url_find(i8 *instructions, i8 *pkg);
-i32     download_git_clone(i8 *url, i8 *path);
-i32     download_curl_https(i8 *url, i8 *path);
-RCode   download_package(btrC_String instructions, btrC_String homepath, i8 *filepath, i8 *pkg, u8 *type);
+URLType download_url_type(s8 *url);
+s8*     download_get_url_ptr(s8 *instructions, s8 *pkg); // Returns the pointer to the matching package url
+bool    download_url_find(s8 *instructions, s8 *pkg);
+s32     download_git_clone(s8 *url, s8 *path);
+s32     download_curl_https(s8 *url, s8 *path);
+RCode   download_package(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 *pkg, u8 *type);
 
 #endif // DOWNLOAD_H_INCLUDED

@@ -46,7 +46,7 @@
   "-l:libz.a",       \
   "-l:liblzma.a"
 
-i8 *srcdir[] = {
+s8 *srcdir[] = {
   "nob.c",
   "resources/betterC.h",
   "src/build.c",
@@ -70,7 +70,7 @@ i8 *srcdir[] = {
   NULL,
 };
 
-i32 main(i32 argc, i8 **argv)
+s32 main(s32 argc, s8 **argv)
 {
   int rc = 0;
   time_t Raw_Time = 0;
@@ -97,7 +97,6 @@ i32 main(i32 argc, i8 **argv)
 
       return cmd2( argv, "./nob", "nob", "--no-rebuild" );
     }
-
   }
   else // Build
   {

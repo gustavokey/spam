@@ -4,7 +4,7 @@
 btrC_String build_instructions_load(void)
 {
   btrC_String instructions = {0};
-  i8 *home = NULL;
+  s8 *home = NULL;
 
   home = getenv("HOME");
 
@@ -30,13 +30,13 @@ void build_instructions_unload(btrC_String builds)
   return;
 }
 
-RCode build_package(i8 *instructions, i8 *pkg)
+RCode build_package(s8 *instructions, s8 *pkg)
 {
-  i8 *cmd_begin          = NULL;
-  i8 *cmd_end            = NULL;
-  i8 *fpkg               = NULL;
+  s8 *cmd_begin          = NULL;
+  s8 *cmd_end            = NULL;
+  s8 *fpkg               = NULL;
   bool done              = false;
-  i32 rc                 = 0;
+  s32 rc                 = 0;
 
   if (instructions == NULL)
     return RC_INSTRUCTIONS_NULL;
@@ -71,10 +71,10 @@ RCode build_package(i8 *instructions, i8 *pkg)
   return RC_SUCCESS;
 }
 
-i8 *build_find_commands(i8 *instructions, bool *done)
+s8 *build_find_commands(s8 *instructions, bool *done)
 {
-  i8 *path = NULL;
-  i8 *path_begin = NULL;
+  s8 *path = NULL;
+  s8 *path_begin = NULL;
 
   path = strchr(instructions, '>') + 3;
 
@@ -94,10 +94,10 @@ i8 *build_find_commands(i8 *instructions, bool *done)
   return path;
 }
 
-void build_should_mkdir(i8 *instructions)
+void build_should_mkdir(s8 *instructions)
 {
-  i8 *directory = NULL; // @Note no need to reset this pointer
-  i8 *directory_end = NULL;
+  s8 *directory = NULL; // @Note no need to reset this pointer
+  s8 *directory_end = NULL;
 
   directory = instructions;
 
@@ -134,11 +134,11 @@ void build_should_mkdir(i8 *instructions)
   return;
 }
 
-void build_should_setenv(i8 *instructions)
+void build_should_setenv(s8 *instructions)
 {
-  i8 *env = NULL;
-  i8 *flag = NULL;
-  i8 *env_end = NULL;
+  s8 *env = NULL;
+  s8 *flag = NULL;
+  s8 *env_end = NULL;
 
   env = instructions;
 
@@ -166,7 +166,7 @@ void build_should_setenv(i8 *instructions)
   return;
 }
 
-RCode build_routine(btrC_String instructions, btrC_String homepath, i8 *filepath, i8 **pkgs)
+RCode build_routine(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 **pkgs)
 {
   u8 rc = 0;
   u8 type = 0;
@@ -177,7 +177,7 @@ RCode build_routine(btrC_String instructions, btrC_String homepath, i8 *filepath
 
     if (rc != RC_SUCCESS)
     {
-      SPAMERROR("spam", "build_routine((btrC_String *)%p, (i8 *)%p, (btrC_String *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
+      SPAMERROR("spam", "build_routine((btrC_String *)%p, (s8 *)%p, (btrC_String *)%p, (s8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
       return rc;
     }
 
@@ -198,14 +198,14 @@ RCode build_routine(btrC_String instructions, btrC_String homepath, i8 *filepath
 
     if (rc != RC_SUCCESS)
     {
-      SPAMERROR("spam", "build_package((i8 *)%p, \"%s\") = %d", instructions.ptr, *pkgs, rc);
+      SPAMERROR("spam", "build_package((s8 *)%p, \"%s\") = %d", instructions.ptr, *pkgs, rc);
       return rc;
     }
   }
 
   if (*(pkgs + 1) == NULL)
   {
-    SPAMLOG("spam", "build_routine((btrC_String *)%p, (i8 *)%p, (btrC_String *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
+    SPAMLOG("spam", "build_routine((btrC_String *)%p, (s8 *)%p, (btrC_String *)%p, (s8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
     return rc;
   }
 
@@ -215,7 +215,7 @@ RCode build_routine(btrC_String instructions, btrC_String homepath, i8 *filepath
 
   build_routine(instructions, homepath, filepath, pkgs);
 
-  SPAMLOG("spam", "build_routine((btrC_String *)%p, (i8 *)%p, (btrC_String *)%p, (i8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
+  SPAMLOG("spam", "build_routine((btrC_String *)%p, (s8 *)%p, (btrC_String *)%p, (s8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
 
   return rc;
 }

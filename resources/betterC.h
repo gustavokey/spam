@@ -1,3 +1,9 @@
+/////////////////////////////////////////////////////
+//
+// Description: stb style library, header only.
+// Source:      https://codeberg.org/m4ya/betterC
+//
+
 #ifndef _BETTER_C_H
 #define _BETTER_C_H
 
@@ -6,14 +12,18 @@
 #  define BETTER_C_IMPLEMENTATION
 #  define BETTER_C_TYPES
 #  define BETTER_C_ASSERT
-#  include <alloca.h>
 #endif
 
+
+/////////////////////////////////////////////////////
+//
 // :includes
+//
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <stdint.h>
 #ifdef _WIN32
 #  define  WIN32_LEAN_AND_MEAN
 #  define  _WINUSER_
@@ -26,6 +36,7 @@
 #  define  CHDIR _chdir
 #else
 #  include <unistd.h>
+#  include <alloca.h>
 #  include <fcntl.h>
 #  include <sys/wait.h>
 #  include <sys/stat.h>
@@ -36,7 +47,10 @@
 #  define CHDIR chdir
 #endif // WIN32 | UNIX
 
+/////////////////////////////////////////////////////
+//
 // :types
+//
 #ifdef BETTER_C_TYPES
 #ifndef _STDBOOL_H
 #define _STDBOOL_H
@@ -44,32 +58,38 @@
 #  define true 1
 #  define false 0
 #endif // _STDBOOL_H
-typedef long int i64;
-typedef int i32;
-typedef short i16;
-typedef char i8;
-typedef bool i1;
+typedef int64_t s64;
+typedef int32_t s32;
+typedef int16_t s16;
+typedef char s8;
 typedef long double f128;
 typedef double f64;
 typedef float f32;
-typedef unsigned long int u64;
-typedef unsigned int u32;
-typedef unsigned short u16;
-typedef unsigned char u8;
-typedef unsigned long int uptr;
+typedef uint64_t u64;
+typedef uint32_t u32;
+typedef uint16_t u16;
+typedef uint8_t u8;
+typedef uintptr_t uptr;
+#define global static
 #endif // BETTER_C_TYPES
 
-// @tuning
-#ifndef MAX_FMT_BUFFERS
-#  define MAX_FMT_BUFFERS 16
-#endif // MAX_FMT_BUFFERS
-#ifndef MAX_FMT_BUFFER
-#  define MAX_FMT_BUFFER 128
-#endif // MAX_FMT_BUFFERS
+/////////////////////////////////////////////////////
+//
+// @Note Tweak
+//
+#ifndef BETTER_C_MAX_FMT_BUFFERS
+#  define BETTER_C_MAX_FMT_BUFFERS 16
+#endif // BETTER_C_MAX_FMT_BUFFERS
+#ifndef BETTER_C_MAX_FMT_BUFFER
+#  define BETTER_C_MAX_FMT_BUFFER 128
+#endif // BETTER_C_MAX_FMT_BUFFERS
+#ifndef BETTER_C_PATH_BUFFER
+#  define BETTER_C_PATH_BUFFER 1024
+#endif
 
 // @macros
 #define asm __asm__
-#define interrupt(c) __asm__("int"#c)
+#define interrupt(c) asm("int"#c)
 #define __btrC_syscall4(rc, reg0, reg1, reg2, reg3) \
   asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3) : "rcx", "r11", "memory")
 #define __btrC_syscall5(rc, reg0, reg1, reg2, reg3, reg4) \
@@ -103,13 +123,11 @@ typedef unsigned long int uptr;
       if ((expected_capacity) > (da)->capacity)                                   \
       {                                                                           \
         if ((da)->capacity == 0)                                                  \
-        {                                                                         \
           (da)->capacity = 256;                                                   \
-        }                                                                         \
+                                                                                  \
         while ((expected_capacity) > (da)->capacity)                              \
-        {                                                                         \
           (da)->capacity *= 2;                                                    \
-        }                                                                         \
+                                                                                  \
         (da)->items = realloc((da)->items, (da)->capacity * sizeof(*(da)->items));\
         assert((da)->items != NULL && "You ran out of RAM!");                     \
       }                                                                           \
@@ -143,7 +161,7 @@ typedef struct btrC_Rawbytes {
 
 typedef struct btrC_String {
   char *ptr;
-  unsigned long long int length;
+  long long int length;
 } btrC_String;
 
 typedef struct btrC_Strings {
@@ -152,6 +170,7 @@ typedef struct btrC_Strings {
   unsigned long long int capacity;
 } btrC_Strings;
 
+#ifndef _WIN32
 typedef struct btrC_files {
     char **paths;
     unsigned int count;
@@ -174,8 +193,13 @@ typedef struct btrC_dirent {
 	unsigned char d_type;
 	char d_name[256];
 } btrC_dirent;
+#endif // _WIN32
 
+/////////////////////////////////////////////////////
+// @Note declarations
+//
 // :math
+// 
 double   f64sing(double n);
 float    f32sign(float n);
 long int i64sign(long int n);
@@ -183,8 +207,10 @@ int      i32sign(int n);
 int      i32abs(int n);
 void     i32swap(int *n, int *m);
 bool     i32pwr2(int n);
-
+/////////////////////////////////////////////////////
+//
 // :string
+//
 btrC_String  string_new(char *ptr);
 btrC_Strings strings_new(char *first, ...);
 char*        strfmt(char *text, ...);
@@ -203,8 +229,9 @@ void         strsfree(char **s);
 char*        strstostr(char **s); // @Note allocates memory! use free() or strfree() when done;
 char**       strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done;
 /////////////////////////////////////////////////////
-
+//
 // :fs
+//
 void            mkdir_check(char *dir);
 void            mkdirs(char **dirs);
 bool            changedir(char *dir);
@@ -213,28 +240,34 @@ btrC_String     file_string(char *path); // @Note allocates memory! use string_f
 int             file_print(char *path);
 int             file_printhex(char *path);
 void            file_write(char *path, char *data); // @Warning deprecated
-void            file_write_raw(char *path, long long int size, unsigned char *data);
-void            file_append(char *path, char *data);
+long long int   file_create(char *path, long long int size, unsigned char *data);
+long long int   file_load_create(char *dst, btrC_Rawbytes *bytes, char *src);
+long long int   file_append(char *path, long long int size, char *data);
 long long int   file_size(char *path);
 bool            file_copy(char *base, char **srcs);
+#ifndef _WIN32
 btrC_dirstream* file_opendir(char *path);
 int             file_closedir(btrC_dirstream *dir);
+#endif // _WIN32
 /////////////////////////////////////////////////////
-
+//
 // :system
+//
 #ifndef _WIN32
 void catenv(char *env, char *new);
 static __inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3);
 static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4);
 #endif // _WIN32
 /////////////////////////////////////////////////////
-
+//
 // :nob.h
+//
 int cmd_run(char *cmd[]);
 int cmd_run_str(char *cmd);
 /////////////////////////////////////////////////////
-
+//
 // :misc
+//
 void vnfree(unsigned int n, ...);
 
 #ifdef BETTER_C_ASSERT
@@ -243,6 +276,7 @@ void vnfree(unsigned int n, ...);
 
 #ifdef BETTER_C_IMPLEMENTATION
 /////////////////////////////////////////////////////
+// @Note definitions
 //
 // @math
 //
@@ -276,7 +310,7 @@ int i32sign(int n)
 
 int i32abs(int n)
 {
-  i32 const mask = (n >> sizeof(int)) * 8 - 1;
+  int const mask = (n >> sizeof(int)) * 8 - 1;
 
   return (n + mask) ^ mask;
 }
@@ -298,11 +332,10 @@ bool i32pwr2(int n)
 //
 // @string
 //
-
 btrC_String strnew(char *ptr)
 {
-  int len = strlen(ptr);
-  btrC_String s = (btrC_String){ .ptr = ptr, .length = len};
+  long long int length = strlen(ptr);
+  btrC_String s = (btrC_String){ .ptr = ptr, .length = length};
   return s;
 }
 
@@ -332,9 +365,9 @@ btrC_Strings strsnew(char *first, ...)
   return s;
 }
 
-char *strfmt(char *text, ...) // from raylib
+char *strfmt(char *text, ...) // @Note from raylib
 {
-  static char buffers[MAX_FMT_BUFFERS][MAX_FMT_BUFFER] = { 0 };
+  static char buffers[BETTER_C_MAX_FMT_BUFFERS][BETTER_C_MAX_FMT_BUFFER] = { 0 };
   static int index = 0;
   va_list args     = {0};
   char *current    = NULL;
@@ -342,23 +375,23 @@ char *strfmt(char *text, ...) // from raylib
   int bytes        = 0;
 
   current = buffers[index];
-  memset(current, 0, MAX_FMT_BUFFER);
+  memset(current, 0, BETTER_C_MAX_FMT_BUFFER);
 
   va_start(args, text);
-  bytes = vsnprintf(current, MAX_FMT_BUFFER, text, args);
+  bytes = vsnprintf(current, BETTER_C_MAX_FMT_BUFFER, text, args);
   va_end(args);
 
-  if (bytes >= MAX_FMT_BUFFER)
+  if (bytes >= BETTER_C_MAX_FMT_BUFFER)
   {
 #ifdef BETTER_C_DEBUG
     BETTER_CERROR("betterC", "static buffer overwrite!");
 #endif
-    truncate = buffers[index] + MAX_FMT_BUFFER - 4;
+    truncate = buffers[index] + BETTER_C_MAX_FMT_BUFFER - 4;
     sprintf(truncate, "...");
   }
 
   index += 1;
-  if (index >= MAX_FMT_BUFFERS)
+  if (index >= BETTER_C_MAX_FMT_BUFFERS)
   {
 #ifdef BETTER_C_DEBUG
     BETTER_CERROR("betterC", "static buffers overwrite!");
@@ -718,7 +751,6 @@ char **strscatstrs(char **s0, char **s1)
 //
 // @fs
 //
-
 void mkdir_check(char *dir)
 {
   int rc = 0;
@@ -757,7 +789,7 @@ void mkdirs(char **dirs)
 
 bool changedir(char *dir)
 {
-  i32 rc = false;
+  int rc = false;
 
   rc = CHDIR(dir);
 
@@ -769,6 +801,52 @@ bool changedir(char *dir)
   return (rc == 0);
 }
 
+btrC_Rawbytes file_bytes(char *path)
+{
+  FILE *f;
+  btrC_Rawbytes file = {0};
+  long long int size = 0;
+
+  f = fopen(path, "rb");
+  size = file_size(path) + 1;
+
+  file.data = (unsigned char*)malloc(sizeof(unsigned char) * (size + 1));
+  file.size = fread(file.data, sizeof(unsigned char), (size + 1), f);
+
+  fclose(f);
+
+  if (!file.data)
+  { BETTER_CERROR("betterC", "Failed to load file");
+    return (btrC_Rawbytes) {0}; }
+
+  return file;
+}
+
+btrC_String file_string(char *path)
+{
+  FILE *f;
+  btrC_String s = {0};
+  long long int i = 0;
+  long long int size = 0;
+  char c;
+
+  f = fopen(path, "r");
+  if (f == NULL) return (btrC_String){0};
+
+  size = file_size(path);
+  s.length = size;
+  s.ptr = (char *)malloc(sizeof(char *) * size + 4);
+
+  while( (c = fgetc(f)) != EOF )
+  {
+    s.ptr[i] = c;
+    ++i;
+  }
+
+  fclose(f);
+  return s;
+}
+
 int file_print(char *path)
 {
   FILE *f = NULL;
@@ -777,10 +855,8 @@ int file_print(char *path)
   f = fopen(path, "r");
 
   if (f == NULL)
-  {
-    BETTER_CERROR("betterC", "(i8 *)null: empty path");
-    return 1;
-  }
+  { BETTER_CERROR("betterC", "(i8 *)null: empty path");
+    return 1; }
 
   while ((c = fgetc(f)) != EOF)
     printf("%c", c);
@@ -795,18 +871,14 @@ int file_printhex(char *path)
   long long int i = 0;
 
   if (path == NULL)
-  {
-    BETTER_CERROR("betterC", "(i8 *)null: empty path");
-    return 1;
-  }
+  { BETTER_CERROR("betterC", "(i8 *)null: empty path");
+    return 1; }
 
   bytes = file_bytes(path);
 
   if (bytes.data == NULL)
-  {
-    BETTER_CERROR("betterC", "(u8 *)null: empty data");
-    return 1;
-  }
+  { BETTER_CERROR("betterC", "(u8 *)null: empty data");
+    return 1; }
 
   while (i != bytes.size)
   {
@@ -827,31 +899,6 @@ int file_printhex(char *path)
   return 0;
 }
 
-btrC_String file_string(char *path)
-{
-  FILE *f;
-  btrC_String s = {0};
-  unsigned long long int i = 0;
-  unsigned long long int size = 0;
-  char c;
-
-  f = fopen(path, "r");
-  if (f == NULL) return (btrC_String){0};
-
-  size = file_size(path);
-  s.length = size;
-  s.ptr = (char *)malloc(sizeof(char *) * size + 4);
-
-  while( (c = fgetc(f)) != EOF )
-  {
-    s.ptr[i] = c;
-    ++i;
-  }
-
-  fclose(f);
-  return s;
-}
-
 void file_write(char *path, char *data)
 {
   FILE *f = NULL;
@@ -863,45 +910,60 @@ void file_write(char *path, char *data)
   fclose(f);
 }
 
-btrC_Rawbytes file_bytes(char *path)
-{
-  FILE *f;
-  btrC_Rawbytes file = {0};
-  long long int size = 0;
-
-  f = fopen(path, "rb");
-  size = file_size(path) + 1;
-
-  file.data = (unsigned char*)malloc(sizeof(unsigned char) * (size + 1));
-  file.size = fread(file.data, sizeof(unsigned char), (size + 1), f);
-
-  fclose(f);
-
-  return file;
-}
-
-void file_write_raw(char *path, long long int size, unsigned char *data)
+long long int file_create(char *path, long long int size, unsigned char *data)
 {
   FILE *f = NULL;
+  long long int bytes = 0;
 
   f = fopen(path, "wb");
 
-  fwrite(data, sizeof(unsigned char), size, f);
+  bytes = fwrite(data, sizeof(unsigned char), size, f);
+
+  if (!bytes)
+  { BETTER_CERROR("betterC", "No bytes were written to file");
+    return -1; }
 
   fclose(f);
 
-  return;
+  return bytes;
 }
 
-void file_append(char *path, char *data)
+long long int file_load_create(char *dst, btrC_Rawbytes *bytes, char *src)
+{
+  if (!src)
+  { BETTER_CERROR("betterC", "(i8 *)null: Source is empty");
+    return -1; }
+
+  if (!dst)
+  { BETTER_CERROR("betterC", "(i8 *)null: Destination is empty");
+    return -1; }
+
+  if (bytes->data)
+  {
+    memset(bytes->data, 0, bytes->size);
+    free(bytes->data);
+  }
+
+  *bytes = file_bytes(src);
+
+  if (!bytes->data)
+    return -1;
+
+  return ( file_create(dst, bytes->size, bytes->data) );
+}
+
+long long int file_append(char *path, long long int size, char *data)
 {
   FILE *f = NULL;
+  long long int bytes = 0;
 
-  f = fopen(path, "a");
+  f = fopen(path, "ab");
 
-  fprintf(f, "%s", data);
+  bytes = fwrite(data, sizeof(unsigned char), size, f);
 
   fclose(f);
+
+  return bytes;
 }
 
 long long int file_size(char *path)
@@ -914,13 +976,14 @@ long long int file_size(char *path)
     return -1;
 
   fclose(f);
+
   return size;
 }
 
 bool file_copy(char *base, char **srcs)
 {
   char **files = NULL;
-  char full[1024] = {0};
+  char full[BETTER_C_PATH_BUFFER] = {0};
   char *finaldir = NULL;
   long long int base_length = 0;
   long long int files_length = 0;
@@ -937,10 +1000,8 @@ bool file_copy(char *base, char **srcs)
     files_length = strlen(*files);
 
     if (base_length + files_length + 4 >= 1024)
-    {
-      BETTER_CERROR("betterC", "Stack Overflow: file_copy() => base_length + files_length + 4 >= 1024");
-      return false;
-    }
+    { BETTER_CERROR("betterC", "Stack Overflow: file_copy() => base_length + files_length + 4 >= 1024");
+      return false; }
 
     memcpy(full + base_length + 1, *files, sizeof(char) * (files_length + 1));
 
@@ -950,7 +1011,7 @@ bool file_copy(char *base, char **srcs)
     *finaldir = '/';
 
     content = file_bytes(*files);
-    file_write_raw(full, content.size, content.data);
+    file_create(full, content.size, content.data);
 
     memset(content.data, 0, sizeof(char) * content.size);
     bytes_free(content);
@@ -963,6 +1024,7 @@ bool file_copy(char *base, char **srcs)
   return true;
 }
 
+#ifndef _WIN32
 btrC_dirstream *file_opendir(char *path)
 {
   int fd;
@@ -971,10 +1033,8 @@ btrC_dirstream *file_opendir(char *path)
   fd = open(path, O_RDONLY|O_DIRECTORY|O_CLOEXEC);
 
   if (fd < 0)
-  {
-    BETTER_CERROR("betterC", "Failed to open directory");
-    return 0;
-  }
+  { BETTER_CERROR("betterC", "Failed to open directory");
+    return 0; }
 
   dir = calloc(1, sizeof *dir);
 
@@ -1052,6 +1112,7 @@ int file_closedir(btrC_dirstream *dir)
 
   return rc;
 }
+#endif // _WIN32
 /////////////////////////////////////////////////////
 //
 // @system
@@ -1070,7 +1131,7 @@ void catenv(char *env, char *new)
   {
     oldlen = strlen(old);
     newlen = strlen(new);
-    result = alloca( sizeof(i8) * (oldlen + newlen + 2) );
+    result = alloca( sizeof(char) * (oldlen + newlen + 2) );
     memcpy(result, old, oldlen + 1);
     *(result + oldlen) = ' ';
     memcpy(result + oldlen + 1, new, newlen + 1);
@@ -1078,7 +1139,7 @@ void catenv(char *env, char *new)
   else
   {
     newlen = strlen(new);
-    result = alloca( sizeof(i8) * (newlen + 1) );
+    result = alloca( sizeof(char) * (newlen + 1) );
     memcpy(result, new, newlen + 1);
   }
 
@@ -1101,19 +1162,20 @@ static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, l
   return ret;
 }
 #endif // _WIN32
-
 /////////////////////////////////////////////////////
 //
 // @nob.h
 //
-
 int cmd_run(char *cmd[])
 {
+#ifdef _WIN32
   printf(__FILE__"::betterC => Exec ");
-  for (int i = 0; cmd[i] != NULL; ++i) printf("%s ", cmd[i]);
+
+  for (int i = 0; cmd[i] != NULL; ++i)
+    printf("%s ", cmd[i]);
+
   printf("\n");
 
-#ifdef _WIN32
   STARTUPINFO siStartInfo;
   ZeroMemory(&siStartInfo, sizeof(siStartInfo));
   siStartInfo.cb = sizeof(STARTUPINFO);
@@ -1140,10 +1202,8 @@ int cmd_run(char *cmd[])
   BOOL bSuccess = CreateProcessA(NULL, cmdstr, NULL, NULL, FALSE, 0, NULL, NULL, &siStartInfo, &piProcInfo);
 
   if (!bSuccess)
-  {
-    BETTER_CERROR("betterC", "Failed to start process!");
-    exit(1);
-  }
+  { BETTER_CERROR("betterC", "Failed to start process!");
+    exit(1); }
 
   CloseHandle(piProcInfo.hThread);
 
@@ -1152,15 +1212,20 @@ int cmd_run(char *cmd[])
   int rc = 0;
   pid_t pid = 0;
 
+  printf(__FILE__"::betterC => Exec ");
+
+  for (int i = 0; cmd[i] != NULL; ++i)
+    printf("%s ", cmd[i]);
+
+  printf("\n");
+
   pid = fork();
 
   if (pid == 0)
   {
     if (execv(*cmd, cmd + 1) < 0)
-    {
-      BETTER_CERROR("betterC", "Failed to start process!");
-      exit(1);
-    }
+    { BETTER_CERROR("betterC", "Failed to start process!");
+      exit(1); }
   }
   else
   {
@@ -1263,12 +1328,11 @@ int cmd_run2(char **s, char *cmd[]) // TODO: better name
 //
 // @misc
 //
-
 void vnfree(unsigned int n, ...)
 {
   va_list args;
   va_start(args, n);
-  for (int i = 0; i < n; i++)
+  for (unsigned int i = 0; i < n; i++)
       free(va_arg(args, void*));
   va_end(args);
 }

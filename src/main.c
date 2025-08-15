@@ -22,7 +22,7 @@ enum ArgumentOptions {
   OPTION_COUNT = OPTION_SYNC + 1,
 };
 
-global i8 *options[] = {
+global s8 *options[] = {
   [OPTION_ASK]  = "-a",
   [OPTION_LIST] = "-l",
   [OPTION_SYNC] = "--sync",
@@ -52,7 +52,7 @@ enum ReturnCodes {
   CODES_COUNT = RC_UNKNOWN_ERROR + 1,
 };
 
-global i8 *rcodes[] = {
+global s8 *rcodes[] = {
   [RC_SUCCESS]               = "RC_SUCCESS",
   [RC_NULL]                  = "RC_NULL",
   [RC_ARGC_INSUFICIENT]      = "RC_ARGC_INSUFICIENT",
@@ -75,22 +75,22 @@ global i8 *rcodes[] = {
 };
 
 btrC_String packages_path(void);
-i8*         find_package(i8 *instructions, i8 *pkg);
-void        validate_packages(i8 *file, i8 **pkgs);
+s8*         find_package(s8 *instructions, s8 *pkg);
+void        validate_packages(s8 *file, s8 **pkgs);
 void        help(void);
 
-i32 main(i32 argc, i8 **argv)
+s32 main(s32 argc, s8 **argv)
 {
   bool  arg                   = false;
   RCode rc                    = 0;
   u8    in                    = 0;
-  i8    sel                   = 0;
-  i8*   flag                  = NULL;
-  i8**  packages              = NULL;
-  i8*   pathbase              = NULL;
+  s8    sel                   = 0;
+  s8*   flag                  = NULL;
+  s8**  packages              = NULL;
+  s8*   pathbase              = NULL;
   btrC_String packagespath    = {0};
   btrC_String instructions    = {0};
-  i8 filepath[FILEPATH_BUFFER + NAME_BUFFER] = {0};
+  s8 filepath[FILEPATH_BUFFER + NAME_BUFFER] = {0};
 
 // ==== Args Check ================================================================================================================...
   rc = RC_SUCCESS;
@@ -105,24 +105,24 @@ i32 main(i32 argc, i8 **argv)
 
   flag = *argv;
 
-  for (i32 i = 0; i < OPTION_COUNT && !arg; ++i)
+  for (s32 i = 0; i < OPTION_COUNT && !arg; ++i)
     { sel = i; arg = strcmp(flag, options[i]) == 0 ? true : false; }
 
   if (!arg)
-    { SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_ARGV_UNKNOWN]); help(); return RC_ARGV_UNKNOWN; }
+    { SPAMERROR("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[RC_ARGV_UNKNOWN]); help(); return RC_ARGV_UNKNOWN; }
 // ===============================================================================================================================...
 
   packagespath = packages_path();           // "$HOME/.local/share/spam/packages"
   instructions = build_instructions_load(); // "$HOME/.local/share/spam/src/instructions.h"
 
-  SPAMLOG("spam", "main(%d, (i8 **)%p)", argc, argv);
+  SPAMLOG("spam", "main(%d, (s8 **)%p)", argc, argv);
 
   switch (sel)
   {
     case OPTION_LIST: {
       if (instructions.length < 1)
       {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]);
+        SPAMERROR("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[RC_REPOSITORY_NULL]);
         SPAMLOG("spam", "You should '--sync' before building.");
         return RC_REPOSITORY_NULL;
       }
@@ -132,19 +132,19 @@ i32 main(i32 argc, i8 **argv)
 
     case OPTION_SYNC: {
       pathbase = fmt("%s/"SPAM_PATH, getenv("HOME"));
-      file_copy(pathbase, (char *[]){ "src/instructions.h", NULL });
+      file_copy(pathbase, (s8 *[]){ "src/instructions.h", NULL });
     } break;
 
     case OPTION_ASK: {
       if (packagespath.length < 1)
       {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
+        SPAMERROR("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
         return RC_PACKAGE_NULL;
       }
 
       if (instructions.length < 1)
       {
-        SPAMERROR("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_INSTRUCTIONS_NULL]);
+        SPAMERROR("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[RC_INSTRUCTIONS_NULL]);
         SPAMLOG("spam", "You should '--sync' before building.");
         return RC_INSTRUCTIONS_NULL;
       }
@@ -155,7 +155,7 @@ i32 main(i32 argc, i8 **argv)
 
       if (packages == NULL)
       {
-        SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
+        SPAMLOG("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[RC_PACKAGE_NULL]);
         rc = RC_PACKAGE_NULL;
         break;
       }
@@ -175,26 +175,26 @@ i32 main(i32 argc, i8 **argv)
 
       if (rc != RC_SUCCESS)
       {
-        SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
+        SPAMLOG("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[rc]);
         return rc;
       }
     } break;
 
     default: {
-      SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
+      SPAMLOG("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[rc]);
     } break;
   }
 
   build_instructions_unload(instructions);
 
-  SPAMLOG("spam", "main(%d, (i8 **)%p) = %s", argc, argv, rcodes[rc]);
+  SPAMLOG("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[rc]);
 
   return rc;
 }
 
 btrC_String packages_path(void)
 {
-  i8 *home = NULL;
+  s8 *home = NULL;
   btrC_String path = {0};
 
   home = getenv("HOME");
@@ -208,10 +208,10 @@ btrC_String packages_path(void)
   return path;
 }
 
-i8 *find_package(i8 *instructions, i8 *pkg)
+s8 *find_package(s8 *instructions, s8 *pkg)
 {
-  i8 *ptr = NULL;
-  i8 *pkg_begin = NULL;
+  s8 *ptr = NULL;
+  s8 *pkg_begin = NULL;
 
   pkg_begin = pkg;
   ptr = instructions;
@@ -243,10 +243,10 @@ i8 *find_package(i8 *instructions, i8 *pkg)
   return NULL;
 }
 
-void validate_packages(i8 *file, i8 **pkgs)
+void validate_packages(s8 *file, s8 **pkgs)
 {
-  i8 **packages = NULL;
-  i8 *found = false;
+  s8 **packages = NULL;
+  s8 *found = false;
 
   packages = pkgs;
 
@@ -255,7 +255,7 @@ void validate_packages(i8 *file, i8 **pkgs)
     found = find_package(file, *packages);
 
     if (!found)
-      *packages = (i8 *)rcodes[RC_PACKAGE_UNKNOWN];
+      *packages = (s8 *)rcodes[RC_PACKAGE_UNKNOWN];
 
     ++packages;
   }

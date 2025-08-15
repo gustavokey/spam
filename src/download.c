@@ -1,13 +1,13 @@
 #ifndef DOWNLOAD_C_INCLUDED
 #define DOWNLOAD_C_INCLUDED
 
-URLType download_get_url_type(i8 *url)
+URLType download_get_url_type(s8 *url)
 {
-  i8 *pURL = NULL;
+  s8 *pURL = NULL;
 
   if (url == NULL)
   {
-    SPAMLOG("spam", "download_get_url_type((i8 *)NULL) = %d", URLTYPE_UNKNOWN);
+    SPAMLOG("spam", "download_get_url_type((s8 *)NULL) = %d", URLTYPE_UNKNOWN);
     return URLTYPE_UNKNOWN;
   }
 
@@ -29,13 +29,13 @@ URLType download_get_url_type(i8 *url)
   return URLTYPE_ARCHIVE;
 }
 
-i8 *download_get_url_ptr(i8 *instructions, i8 *pkg)
+s8 *download_get_url_ptr(s8 *instructions, s8 *pkg)
 {
-  i8 *found = NULL;
+  s8 *found = NULL;
 
   if (pkg == NULL)
   {
-    SPAMLOG("spam", "download_get_url_ptr(%p, (i8 *)NULL) = \"?unknown?\"", instructions);
+    SPAMLOG("spam", "download_get_url_ptr(%p, (s8 *)NULL) = \"?unknown?\"", instructions);
     return "?unknown?";
   }
 
@@ -49,19 +49,19 @@ i8 *download_get_url_ptr(i8 *instructions, i8 *pkg)
 
   found = strchr(found, ' ') + 1;
 
-  SPAMLOG("spam", "download_get_url_ptr(%p, \"%s\") = (i8 *)%p", instructions, pkg, found);
+  SPAMLOG("spam", "download_get_url_ptr(%p, \"%s\") = (s8 *)%p", instructions, pkg, found);
 
   return found;
 }
 
-bool download_url_find(i8 *instructions, i8 *pkg)
+bool download_url_find(s8 *instructions, s8 *pkg)
 {
-  i8 *pkg_begin = NULL;
-  i8 *url       = NULL;
+  s8 *pkg_begin = NULL;
+  s8 *url       = NULL;
 
   if (pkg == NULL)
   {
-    SPAMLOG("spam", "download_url_find(%p, (i8 *)NULL) = false", instructions);
+    SPAMLOG("spam", "download_url_find(%p, (s8 *)NULL) = false", instructions);
     return false;
   }
 
@@ -98,9 +98,9 @@ bool download_url_find(i8 *instructions, i8 *pkg)
   return false;
 }
 
-i32 download_git_clone(i8 *url, i8 *path)
+s32 download_git_clone(s8 *url, s8 *path)
 {
-  i32 rc = 0;
+  s32 rc = 0;
   git_repository *repo         = NULL;
   git_clone_options clone_opts = {0};
   progress_data d              = {0};
@@ -140,9 +140,9 @@ i32 download_git_clone(i8 *url, i8 *path)
   return rc;
 }
 
-i32 download_curl_https(i8 *url, i8 *path)
+s32 download_curl_https(s8 *url, s8 *path)
 {
-  i32 rc = 0;
+  s32 rc = 0;
   FILE *f = NULL;
   CURL *handle = NULL;
 
@@ -205,12 +205,12 @@ i32 download_curl_https(i8 *url, i8 *path)
   return 0;
 }
 
-RCode download_package(btrC_String instructions, btrC_String homepath, i8 *filepath, i8 *pkg, u8 *type)
+RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 *pkg, u8 *type)
 {
-  i8 rc       = 0;
-  i8 *pkgname = NULL;
-  i8 *pURL    = NULL;
-  i8 *pURLend = NULL;
+  s8 rc       = 0;
+  s8 *pkgname = NULL;
+  s8 *pURL    = NULL;
+  s8 *pURLend = NULL;
 
   if (homepath.length >= FILEPATH_BUFFER + NAME_BUFFER - 4)
     return RC_BUFFER_OVERFLOW;
@@ -236,10 +236,10 @@ RCode download_package(btrC_String instructions, btrC_String homepath, i8 *filep
   pkgname = strrchr(pkg, '/') + 1;
 
   // @Note appending... '$HOME/.local/share/spam/packages' -> '$HOME/.local/share/spam/packages/pkgname'
-  memcpy(filepath, homepath.ptr, sizeof(i8) * (homepath.length + 1));
+  memcpy(filepath, homepath.ptr, sizeof(s8) * (homepath.length + 1));
   *(filepath + homepath.length) = '/'; // @Note make sure to end with '/'
   *(filepath + homepath.length + 1) = '\0';
-  memcpy(filepath + homepath.length + 1, pkgname, sizeof(i8) * (strlen(pkgname) + 1));
+  memcpy(filepath + homepath.length + 1, pkgname, sizeof(s8) * (strlen(pkgname) + 1));
 
   switch(*type)
   {
@@ -256,7 +256,7 @@ RCode download_package(btrC_String instructions, btrC_String homepath, i8 *filep
     {
       //(pURLend - 6); // '.tar.*z\0'
                        //          ^ << x7
-      memcpy(filepath + strlen(filepath), (pURLend - 7), sizeof(i8) * 8);
+      memcpy(filepath + strlen(filepath), (pURLend - 7), sizeof(s8) * 8);
       rc = download_curl_https(pURL, filepath);
       if (rc != CURLE_OK)
         return RC_CURL_ERROR;
