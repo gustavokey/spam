@@ -1,7 +1,7 @@
 #ifndef DOWNLOAD_H_INCLUDED
 #define DOWNLOAD_H_INCLUDED
 
-#include <curl/curl.h>
+#include "curl.h"
 #include "git2.h"
 
 typedef enum URLType {

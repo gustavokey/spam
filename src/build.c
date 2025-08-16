@@ -13,7 +13,7 @@ btrC_String build_instructions_load(void)
   if (instructions.ptr == NULL)
   {
     SPAMLOG("spam", "build_instructions_load(void) = (btrC_String){0}");
-    return (btrC_String){ .ptr = NULL, .length = 0 };
+    return (btrC_String) {0};
   }
 
   SPAMLOG("spam", "build_instructions_load(void) = (btrC_String)%p", &instructions);
@@ -103,29 +103,30 @@ void build_should_mkdir(s8 *instructions)
 
   while (*directory != '>' && *directory != '\0')
   {
-    switch (*directory) {
-      case '+':
-      {
-        ++directory;
-        directory_end = strcreplace(directory, '"', '\0');
-        mkd(directory);
-        *directory_end = '"';
-      } break;
-      case '@':
-      {
-        ++directory;
-        directory_end = strcreplace(directory, '"', '\0');
-        mkd(directory);
-        changedir(directory);
-        *directory_end = '"';
-      } break; 
-      case '~':
-      {
-        ++directory;
-        directory_end = strcreplace(directory, '"', '\0');
-        changedir(directory);
-        *directory_end = '"';
-      } break;
+    if ( *(directory - 1) == '"' && 
+         *(directory - 0) == '+' )
+    {
+      ++directory;
+      directory_end = strcreplace(directory, '"', '\0');
+      mkd(directory);
+      *directory_end = '"';
+    }
+    if ( *(directory - 1) == '"' && 
+         *(directory - 0) == '@' )
+    {
+      ++directory;
+      directory_end = strcreplace(directory, '"', '\0');
+      mkd(directory);
+      changedir(directory);
+      *directory_end = '"';
+    }
+    if ( *(directory - 1) == '"' && 
+         *(directory - 0) == '~' )
+    {
+      ++directory;
+      directory_end = strcreplace(directory, '"', '\0');
+      changedir(directory);
+      *directory_end = '"';
     }
 
     ++directory;
@@ -176,10 +177,7 @@ RCode build_routine(btrC_String instructions, btrC_String homepath, s8 *filepath
     rc = download_package(instructions, homepath, filepath, *pkgs, &type);
 
     if (rc != RC_SUCCESS)
-    {
-      SPAMERROR("spam", "build_routine((btrC_String *)%p, (s8 *)%p, (btrC_String *)%p, (s8 **)%p) = %d", &instructions, filepath, &homepath, pkgs, rc);
       return rc;
-    }
 
     if (filepath == NULL)
       return RC_REPOSITORY_NULL;

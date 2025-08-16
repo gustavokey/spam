@@ -104,6 +104,7 @@ s32 download_git_clone(s8 *url, s8 *path)
   git_repository *repo         = NULL;
   git_clone_options clone_opts = {0};
   progress_data d              = {0};
+  const git_error *err               = NULL;
 
   git_libgit2_init();
 
@@ -119,12 +120,26 @@ s32 download_git_clone(s8 *url, s8 *path)
   clone_opts.fetch_opts.callbacks.transfer_progress = clone_fetch_progress;
   clone_opts.fetch_opts.callbacks.payload           = &d;
 
+  git_libgit2_opts(GIT_OPT_SET_SSL_CERT_LOCATIONS, NULL, "/etc/ssl/certs"); // @TODO: remove hardcoded path
+
   rc = git_clone(&repo, url, path, &clone_opts);
 
   SPAMLOG("libgit2", "git_clone((git_repository **)%p, \"%s\", \"%s\", (git_clone_options *)%p) = %d", &repo, url, path, &clone_opts, rc);
 
-  if (rc != 0)
-    return rc;
+  switch (rc)
+  {
+    case 0: {
+    } break;
+    case -4: {
+      SPAMLOG("libgit2", "Directory '%s' already exists", path);
+      return RC_SUCCESS;
+    } break;
+    default: {
+      err = giterr_last();
+      SPAMERROR("libgit2", "Failed to clone: %s", err->message);
+      return RC_LIBGIT2_ERROR;
+    } break;
+  }
 
   git_libgit2_shutdown();
 
@@ -137,7 +152,7 @@ s32 download_git_clone(s8 *url, s8 *path)
 
   SPAMLOG("spam", "download_git_clone(\"%s\", \"%s\") = %d", url, path, rc);
 
-  return rc;
+  return RC_SUCCESS;
 }
 
 s32 download_curl_https(s8 *url, s8 *path)
@@ -163,7 +178,7 @@ s32 download_curl_https(s8 *url, s8 *path)
   if (rc != CURLE_OK) 
   {
     SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_URL, \"%s\") = %d", handle, url, rc);
-    return rc;
+    return RC_CURL_ERROR;
   }
   SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_URL, \"%s\") = %d", handle, url, rc);
 
@@ -171,7 +186,7 @@ s32 download_curl_https(s8 *url, s8 *path)
   if (rc != CURLE_OK)
   {
     SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_WRITEDATA, (void *)%p) = %d", handle, f, rc);
-    return rc;
+    return RC_CURL_ERROR;
   }
   SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_WRITEDATA, f) = %d", handle, rc);
 
@@ -179,7 +194,7 @@ s32 download_curl_https(s8 *url, s8 *path)
   if (rc != CURLE_OK)
   {
     SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_FOLLOWLOCATION, 1) = %d", handle, rc);
-    return rc;
+    return RC_CURL_ERROR;
   }
   SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_FOLLOWLOCATION, 1) = %d", handle, rc);
 
@@ -187,22 +202,21 @@ s32 download_curl_https(s8 *url, s8 *path)
   if (rc != CURLE_OK) 
   {
     SPAMLOG("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
-    return rc;
+    return RC_CURL_ERROR;
   }
   SPAMLOG("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
 
   if (file_size(path) <= 0)
   {
-    rc = RC_CURL_EMPTY_FILE;
     SPAMLOG("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
-    return rc;
+    return RC_CURL_EMPTY_FILE;
   }
 
   fclose(f);
 
   SPAMLOG("spam", "download_curl_https(\"%s\", \"%s\") = 0", url, path);
 
-  return 0;
+  return RC_SUCCESS;
 }
 
 RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 *pkg, u8 *type)
@@ -250,7 +264,7 @@ RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filep
     } break;
     case URLTYPE_GIT:
     {
-      download_git_clone(pURL, filepath);
+      rc = download_git_clone(pURL, filepath);
     } break;
     case URLTYPE_ARCHIVE:
     {
@@ -258,8 +272,6 @@ RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filep
                        //          ^ << x7
       memcpy(filepath + strlen(filepath), (pURLend - 7), sizeof(s8) * 8);
       rc = download_curl_https(pURL, filepath);
-      if (rc != CURLE_OK)
-        return RC_CURL_ERROR;
     } break;
     default:
     {
@@ -270,9 +282,9 @@ RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filep
 
   *pURLend = '"';
 
-  SPAMLOG("spam", "download_package((btrC_String)%p, (btrC_String)%p, (i8*)%p, \"%s\", %d) = RC_SUCCESS", &instructions, &homepath, filepath, pkg, *type);
+  SPAMLOG("spam", "download_package((btrC_String)%p, (btrC_String)%p, (i8*)%p, \"%s\", %d) = %s", &instructions, &homepath, filepath, pkg, *type, rcodes[rc]);
 
-  return RC_SUCCESS;
+  return rc;
 }
 
 #endif // DOWNLOAD_C_INCLUDED

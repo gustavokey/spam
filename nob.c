@@ -3,13 +3,13 @@
 
 #include <time.h>
 
-#ifdef USE_TCC
-#  define CC      "tcc"
-#  define CC_PATH "/usr/local/bin/"CC
-#else
+#ifdef __GNU__
 #  define CC      "gcc"
 #  define CC_PATH "/usr/bin/"CC
-#endif // USE_GCC || USE_TCC
+#else
+#  define CC      "tcc"
+#  define CC_PATH "/usr/local/bin/"CC
+#endif // __GNU__ || __TCC__
 
 #ifdef DEBUG_SYMBOLS
 #  define CFLAGS "-ggdb", "-Wall", "-Wextra", "-DDEBUG_TRACEBACK"
@@ -20,17 +20,29 @@
 #define RESOURCES    "./resources"
 
 #define INCLUDE_BETTERC    RESOURCES
+#define INCLUDE_CURL       RESOURCES"/curl/include/curl"
 #define INCLUDE_GIT2       RESOURCES"/libgit2/include"
+#define INCLUDE_SSL        RESOURCES"/openssl/include/openssl"
+#define INCLUDE_CRYPTO     RESOURCES"/openssl/include/crypto"
 #define INCLUDE_NGHTTP2    RESOURCES"/nghttp2/src"
 #define INCLUDE_NGHTTP3    RESOURCES"/nghttp3/src"
 #define INCLUDE_LIBARCHIVE RESOURCES"/libarchive/libarchive"
+#define INCLUDE_C_ARES     RESOURCES"c-ares/include"
+#define INCLUDE_LIBPSL     RESOURCES"/libpsl/include"
 #define INCLUDE_ZLIB       RESOURCES"/zlib"
+#define INCLUDE_LZMA       RESOURCES"/xz-utils/src/liblzma/api"
 
+#define LIBS_CURL          RESOURCES"/curl/lib/.libs"
 #define LIBS_GIT2          RESOURCES"/libgit2/build"
+#define LIBS_SSL           RESOURCES"/openssl"
 #define LIBS_NGHTTP2       RESOURCES"/nghttp2/lib/.libs"
 #define LIBS_NGHTTP3       RESOURCES"/nghttp3/lib/.libs"
 #define LIBS_LIBARCHIVE    RESOURCES"/libarchive/.libs"
+#define LIBS_C_ARES        RESOURCES"c-ares/src/lib/.libs"
+#define LIBS_LIBPSL        RESOURCES"/libpsl/src/.libs"
+#define LIBS_CURL          RESOURCES"/curl/lib/.libs"
 #define LIBS_ZLIB          RESOURCES"/zlib"
+#define LIBS_LZMA          RESOURCES"xz-utils/src/liblzma/.libs"
 
 #define STATIC_LIBS  \
   "-l:libgit2.a",    \
@@ -81,22 +93,13 @@ s32 main(s32 argc, s8 **argv)
 
   if (strcmp(*argv, "--no-rebuild") != 0) // Rebuild
   {
-    if (strcmp(*(argv), "--tcc") == 0) // Choose the compiler
-    {
-      rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS", "-DUSE_TCC" );
-      if (rc)
-        return rc;
+    file_copy("build/spam.old", "build/spam");
 
-      return cmd2( (argv + 1), "./nob", "nob", "--no-rebuild" );
-    }
-    else
-    {
-      rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS" );
-      if (rc)
-        return rc;
+    rc = cmd( CC_PATH, CC, "nob.c", "-o", "nob", "-DDEBUG_SYMBOLS" );
+    if (rc)
+      return rc;
 
-      return cmd2( argv, "./nob", "nob", "--no-rebuild" );
-    }
+    return cmd2( argv, "./nob", "nob", "--no-rebuild" );
   }
   else // Build
   {
@@ -106,17 +109,29 @@ s32 main(s32 argc, s8 **argv)
               CC,
               CFLAGS,
               "-I"INCLUDE_BETTERC,
+              "-I"INCLUDE_CURL,
               "-I"INCLUDE_GIT2,
-              "-L"INCLUDE_NGHTTP2,
-              "-L"INCLUDE_NGHTTP3,
-              "-L"INCLUDE_LIBARCHIVE,
-              "-L"INCLUDE_ZLIB,
+              "-I"INCLUDE_SSL,
+              "-I"INCLUDE_CRYPTO,
+              "-I"INCLUDE_NGHTTP2,
+              "-I"INCLUDE_NGHTTP3,
+              "-I"INCLUDE_LIBARCHIVE,
+              "-I"INCLUDE_C_ARES,
+              "-I"INCLUDE_LIBPSL,
+              "-I"INCLUDE_CURL,
+              "-I"INCLUDE_ZLIB,
+              "-I"INCLUDE_LZMA,
               "./src/main.c", "-o", "./build/spam",
+              "-L"LIBS_CURL,
               "-L"LIBS_GIT2,
+              "-L"LIBS_SSL,
               "-L"LIBS_NGHTTP2,
               "-L"LIBS_NGHTTP3,
               "-L"LIBS_LIBARCHIVE,
+              "-L"LIBS_C_ARES,
+              "-L"LIBS_LIBPSL,
               "-L"LIBS_ZLIB,
+              "-L"LIBS_LZMA,
               STATIC_LIBS,
               "-DCURL_STATIC" );
     if (rc)
@@ -186,7 +201,7 @@ s32 main(s32 argc, s8 **argv)
       }
       else if (strcmp(*argv, "--update-git") == 0)
       {
-        file_copy("git/spam", srcdir);
+        file_copy_many("git/spam", srcdir);
 
         changedir("git/spam");
 

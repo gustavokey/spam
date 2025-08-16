@@ -7,12 +7,12 @@
 #ifndef _BETTER_C_H
 #define _BETTER_C_H
 
-// @Note you'll likely want these three
+// @Note you'll likely want these three.
 #ifdef BETTER_C_ALL
 #  define BETTER_C_IMPLEMENTATION
 #  define BETTER_C_TYPES
 #  define BETTER_C_ASSERT
-#endif
+#endif // BETTER_C_ALL
 
 
 /////////////////////////////////////////////////////
@@ -75,7 +75,7 @@ typedef uintptr_t uptr;
 
 /////////////////////////////////////////////////////
 //
-// @Note Tweak
+// @Note Tweak.
 //
 #ifndef BETTER_C_MAX_FMT_BUFFERS
 #  define BETTER_C_MAX_FMT_BUFFERS 16
@@ -87,7 +87,10 @@ typedef uintptr_t uptr;
 #  define BETTER_C_PATH_BUFFER 1024
 #endif
 
+/////////////////////////////////////////////////////
+//
 // @macros
+//
 #define asm __asm__
 #define interrupt(c) asm("int"#c)
 #define __btrC_syscall4(rc, reg0, reg1, reg2, reg3) \
@@ -95,29 +98,40 @@ typedef uintptr_t uptr;
 #define __btrC_syscall5(rc, reg0, reg1, reg2, reg3, reg4) \
 	 asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3), "r"(reg4): "rcx", "r11", "memory")
 
-#define BETTER_CTODO(s, ...)                                   \
-    do {                                                       \
-      printf("%s::"s":%d => ", __FILE__, __LINE__);            \
-      printf(__VA_ARGS__);                                     \
-      printf("\n");                                            \
+#ifdef BETTER_C_ALL
+#  define ANSI_COLOR_RED     "\x1b[31m"
+#  define ANSI_COLOR_GREEN   "\x1b[32m"
+#  define ANSI_COLOR_YELLOW  "\x1b[33m"
+#  define ANSI_COLOR_BLUE    "\x1b[34m"
+#  define ANSI_COLOR_MAGENTA "\x1b[35m"
+#  define ANSI_COLOR_CYAN    "\x1b[36m"
+#  define ANSI_COLOR_RESET   "\x1b[0m"
+#endif // BETTER_C_ALL
+
+#define BETTER_CTODO(s, ...)                                                           \
+    do {                                                                               \
+      printf("%s::"s":%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" ", __FILE__, __LINE__);\
+      printf(__VA_ARGS__);                                                             \
+      printf("\n");                                                                    \
     } while (0)
 
-#define BETTER_CLOG(s, ...)                                    \
-    do {                                                       \
-      printf("%s::"s":%d => ", __FILE__, __LINE__);            \
-      printf(__VA_ARGS__);                                     \
-      printf("\n");                                            \
+#define BETTER_CLOG(s, ...)                                                            \
+    do {                                                                               \
+      printf("%s::"s":%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" ", __FILE__, __LINE__);\
+      printf(__VA_ARGS__);                                                             \
+      printf("\n");                                                                    \
     } while (0)
 
 #define BETTER_CERROR(s, ...)                                                                                           \
     do {                                                                                                                \
-      printf("====[ ERROR ]==================================================================================..." "\n");\
-      printf("%s::"s":%d => ", __FILE__, __LINE__);                                                                     \
+      printf("====[ "ANSI_COLOR_RED"ERROR"ANSI_COLOR_RESET" ]==================================================================================..." "\n");\
+      printf("%s::"s":%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" ", __FILE__, __LINE__);                                                                   \
       printf(__VA_ARGS__);                                                                                              \
       printf("\n");                                                                                                     \
       printf("===============================================================================================..." "\n");\
     } while (0)
 
+// @Note https://github.com/tsoding/nob.h
 #define da_reserve(da, expected_capacity)                                         \
     do {                                                                          \
       if ((expected_capacity) > (da)->capacity)                                   \
@@ -196,7 +210,7 @@ typedef struct btrC_dirent {
 #endif // _WIN32
 
 /////////////////////////////////////////////////////
-// @Note declarations
+// @Note declarations.
 //
 // :math
 // 
@@ -220,14 +234,14 @@ long int     strslen(char *const s[]);
 long int     strscount(char *const s[]);
 char*        strnoext(char *s);
 char*        strnoext2(char *s, int n);
-long int     strcindex(char *s, char c); // @Note Returns index of the first character occurrence
+long int     strcindex(char *s, char c); // @Note Returns index of the first character occurrence.
 char*        strcreplace(char *s, char c, char r);
 char*        strrcreplace(char *s, char c, char r);
 char*        strrcreplace2(char *s, char e, char c, char r);
-char**       strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done
+char**       strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done.
 void         strsfree(char **s);
-char*        strstostr(char **s); // @Note allocates memory! use free() or strfree() when done;
-char**       strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done;
+char*        strstostr(char **s); // @Note allocates memory! use free() or strfree() when done.
+char**       strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done.
 /////////////////////////////////////////////////////
 //
 // :fs
@@ -235,16 +249,17 @@ char**       strscatstrs(char **s0, char **s1); // @Note allocates memory! use s
 void            mkdir_check(char *dir);
 void            mkdirs(char **dirs);
 bool            changedir(char *dir);
-btrC_Rawbytes   file_bytes(char *path);  // @Note allocates memory! use free(*.data)
-btrC_String     file_string(char *path); // @Note allocates memory! use string_free()
+btrC_Rawbytes   file_bytes(char *path);  // @Note allocates memory! use free(*.data).
+btrC_String     file_string(char *path); // @Note allocates memory! use string_free().
 int             file_print(char *path);
 int             file_printhex(char *path);
 void            file_write(char *path, char *data); // @Warning deprecated
 long long int   file_create(char *path, long long int size, unsigned char *data);
 long long int   file_load_create(char *dst, btrC_Rawbytes *bytes, char *src);
+bool            file_copy(char *dst, char *src);
+bool            file_copy_many(char *base, char **srcs);
 long long int   file_append(char *path, long long int size, char *data);
 long long int   file_size(char *path);
-bool            file_copy(char *base, char **srcs);
 #ifndef _WIN32
 btrC_dirstream* file_opendir(char *path);
 int             file_closedir(btrC_dirstream *dir);
@@ -274,9 +289,14 @@ void vnfree(unsigned int n, ...);
   void __assert_fail(const char *expr, const char *file, int line, const char *func);
 #endif
 
+#if !(__GCC__ && __clang__)
+extern inline void __popcountdi2(void) { return; } // @Note tcc hack.
+                                                   // TODO: actually implement this?
+#endif // ! (__GCC__ & __clang__)
+
 #ifdef BETTER_C_IMPLEMENTATION
 /////////////////////////////////////////////////////
-// @Note definitions
+// @Note definitions.
 //
 // @math
 //
@@ -365,7 +385,7 @@ btrC_Strings strsnew(char *first, ...)
   return s;
 }
 
-char *strfmt(char *text, ...) // @Note from raylib
+char *strfmt(char *text, ...) // @Note from raylib.
 {
   static char buffers[BETTER_C_MAX_FMT_BUFFERS][BETTER_C_MAX_FMT_BUFFER] = { 0 };
   static int index = 0;
@@ -808,16 +828,17 @@ btrC_Rawbytes file_bytes(char *path)
   long long int size = 0;
 
   f = fopen(path, "rb");
+
+  if (!f)
+  { BETTER_CERROR("betterC", "Failed to load file");
+    return (btrC_Rawbytes) {0}; }
+
   size = file_size(path) + 1;
 
   file.data = (unsigned char*)malloc(sizeof(unsigned char) * (size + 1));
   file.size = fread(file.data, sizeof(unsigned char), (size + 1), f);
 
   fclose(f);
-
-  if (!file.data)
-  { BETTER_CERROR("betterC", "Failed to load file");
-    return (btrC_Rawbytes) {0}; }
 
   return file;
 }
@@ -952,6 +973,64 @@ long long int file_load_create(char *dst, btrC_Rawbytes *bytes, char *src)
   return ( file_create(dst, bytes->size, bytes->data) );
 }
 
+bool file_copy(char *dst, char *src)
+{
+  btrC_Rawbytes file = {0};
+
+  file_load_create(dst, &file, src);
+
+  if (!file.data)
+    return false;
+
+  bytes_free(file);
+
+  return true;
+}
+
+bool file_copy_many(char *base, char **srcs)
+{
+  char **files = NULL;
+  char full[BETTER_C_PATH_BUFFER] = {0};
+  char *finaldir = NULL;
+  long long int base_length = 0;
+  long long int files_length = 0;
+  btrC_Rawbytes content = {0};
+
+  base_length = strlen(base);
+  files = srcs;
+
+  memcpy(full, base, sizeof(char) * (base_length + 1));
+  *(full + base_length) = '/';
+
+  while (*files != NULL)
+  {
+    files_length = strlen(*files);
+
+    if (base_length + files_length + 4 >= 1024)
+    { BETTER_CERROR("betterC", "Stack Overflow: base_length + files_length + 4 >= 1024");
+      return false; }
+
+    memcpy(full + base_length + 1, *files, sizeof(char) * (files_length + 1));
+
+    finaldir = strrchr(full, '/');
+    *finaldir = '\0';
+    mkdirs((char *[]){ full, NULL });
+    *finaldir = '/';
+
+    content = file_bytes(*files);
+    file_create(full, content.size, content.data);
+
+    memset(content.data, 0, sizeof(char) * content.size);
+    bytes_free(content);
+
+    BETTER_CLOG("betterC", "'%s' -> '%s'", *files, full);
+
+    ++files;
+  }
+
+  return true;
+}
+
 long long int file_append(char *path, long long int size, char *data)
 {
   FILE *f = NULL;
@@ -978,50 +1057,6 @@ long long int file_size(char *path)
   fclose(f);
 
   return size;
-}
-
-bool file_copy(char *base, char **srcs)
-{
-  char **files = NULL;
-  char full[BETTER_C_PATH_BUFFER] = {0};
-  char *finaldir = NULL;
-  long long int base_length = 0;
-  long long int files_length = 0;
-  btrC_Rawbytes content = {0};
-
-  base_length = strlen(base);
-  files = srcs;
-
-  memcpy(full, base, sizeof(char) * (base_length + 1));
-  *(full + base_length) = '/';
-
-  while (*files != NULL)
-  {
-    files_length = strlen(*files);
-
-    if (base_length + files_length + 4 >= 1024)
-    { BETTER_CERROR("betterC", "Stack Overflow: file_copy() => base_length + files_length + 4 >= 1024");
-      return false; }
-
-    memcpy(full + base_length + 1, *files, sizeof(char) * (files_length + 1));
-
-    finaldir = strrchr(full, '/');
-    *finaldir = '\0';
-    mkdirs((char *[]){ full, NULL });
-    *finaldir = '/';
-
-    content = file_bytes(*files);
-    file_create(full, content.size, content.data);
-
-    memset(content.data, 0, sizeof(char) * content.size);
-    bytes_free(content);
-
-    BETTER_CLOG("betterC", "'%s' -> '%s'", *files, full);
-
-    ++files;
-  }
-
-  return true;
 }
 
 #ifndef _WIN32
@@ -1169,7 +1204,7 @@ static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, l
 int cmd_run(char *cmd[])
 {
 #ifdef _WIN32
-  printf(__FILE__"::betterC => Exec ");
+  printf(__FILE__"::betterC "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" Exec ");
 
   for (int i = 0; cmd[i] != NULL; ++i)
     printf("%s ", cmd[i]);
@@ -1188,7 +1223,7 @@ int cmd_run(char *cmd[])
   PROCESS_INFORMATION piProcInfo;
   ZeroMemory(&piProcInfo, sizeof(PROCESS_INFORMATION));
 
-  // @Note string array to string
+  // @Note string array to string.
   long int cmdsize = strslen(cmd) + 1;
   char cmdstr[cmdsize];
   memset(cmdstr, 0, cmdsize);
@@ -1198,7 +1233,7 @@ int cmd_run(char *cmd[])
     strcat(cmdstr, " ");
   }
 
-  // @Note spawn cmd process
+  // @Note spawn cmd process.
   BOOL bSuccess = CreateProcessA(NULL, cmdstr, NULL, NULL, FALSE, 0, NULL, NULL, &siStartInfo, &piProcInfo);
 
   if (!bSuccess)
@@ -1212,8 +1247,7 @@ int cmd_run(char *cmd[])
   int rc = 0;
   pid_t pid = 0;
 
-  printf(__FILE__"::betterC => Exec ");
-
+  printf(__FILE__"::betterC "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" Exec ");
   for (int i = 0; cmd[i] != NULL; ++i)
     printf("%s ", cmd[i]);
 

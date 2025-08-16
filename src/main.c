@@ -42,6 +42,7 @@ enum ReturnCodes {
   RC_MISSING_PACKAGE_BUILD,
   RC_URL_UNKNOWN,
   RC_URL_UNKNOWN_SIZE,
+  RC_LIBGIT2_ERROR,
   RC_CURL_ERROR,
   RC_CURL_EMPTY_FILE,
   RC_UNTAR_ERROR,
@@ -66,6 +67,7 @@ global s8 *rcodes[] = {
   [RC_MISSING_PACKAGE_BUILD] = "RC_MISSING_PACKAGE_BUILD",
   [RC_URL_UNKNOWN]           = "RC_URL_UNKNOWN",
   [RC_URL_UNKNOWN_SIZE]      = "RC_URL_UNKNOWN_SIZE",
+  [RC_LIBGIT2_ERROR]         = "RC_LIBGIT2_ERROR",
   [RC_CURL_ERROR]            = "RC_CURL_ERROR",
   [RC_CURL_EMPTY_FILE]       = "RC_CURL_EMPTY_FILE",
   [RC_UNTAR_ERROR]           = "RC_UNTAR_ERROR",
@@ -132,7 +134,7 @@ s32 main(s32 argc, s8 **argv)
 
     case OPTION_SYNC: {
       pathbase = fmt("%s/"SPAM_PATH, getenv("HOME"));
-      file_copy(pathbase, (s8 *[]){ "src/instructions.h", NULL });
+      file_copy_many(pathbase, (s8 *[]){ "src/instructions.h", NULL });
     } break;
 
     case OPTION_ASK: {
@@ -173,11 +175,6 @@ s32 main(s32 argc, s8 **argv)
 
       rc = build_routine(instructions, packagespath, filepath, packages);
 
-      if (rc != RC_SUCCESS)
-      {
-        SPAMLOG("spam", "main(%d, (s8 **)%p) = %s", argc, argv, rcodes[rc]);
-        return rc;
-      }
     } break;
 
     default: {
