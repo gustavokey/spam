@@ -1204,7 +1204,7 @@ static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, l
 int cmd_run(char *cmd[])
 {
 #ifdef _WIN32
-  printf(__FILE__"::betterC "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" Exec ");
+  printf(__FILE__"::betterC:%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" Exec ", __LINE__);
 
   for (int i = 0; cmd[i] != NULL; ++i)
     printf("%s ", cmd[i]);
@@ -1247,7 +1247,7 @@ int cmd_run(char *cmd[])
   int rc = 0;
   pid_t pid = 0;
 
-  printf(__FILE__"::betterC "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" Exec ");
+  printf(__FILE__"::betterC:%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" Exec ", __LINE__);
   for (int i = 0; cmd[i] != NULL; ++i)
     printf("%s ", cmd[i]);
 
