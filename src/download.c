@@ -1,7 +1,7 @@
 #ifndef DOWNLOAD_C_INCLUDED
 #define DOWNLOAD_C_INCLUDED
 
-URLType download_get_url_type(s8 *url)
+intern inline URLType download_get_url_type(s8 *url)
 {
   s8 *pURL = NULL;
 
@@ -29,7 +29,7 @@ URLType download_get_url_type(s8 *url)
   return URLTYPE_ARCHIVE;
 }
 
-s8 *download_get_url_ptr(s8 *instructions, s8 *pkg)
+intern inline s8 *download_get_url_ptr(s8 *instructions, s8 *pkg)
 {
   s8 *found = NULL;
 
@@ -54,7 +54,7 @@ s8 *download_get_url_ptr(s8 *instructions, s8 *pkg)
   return found;
 }
 
-bool download_url_find(s8 *instructions, s8 *pkg)
+intern inline bool download_url_find(s8 *instructions, s8 *pkg)
 {
   s8 *pkg_begin = NULL;
   s8 *url       = NULL;
@@ -98,7 +98,7 @@ bool download_url_find(s8 *instructions, s8 *pkg)
   return false;
 }
 
-s32 download_git_clone(s8 *url, s8 *path)
+intern inline s32 download_git_clone(s8 *url, s8 *path)
 {
   s32 rc = 0;
   git_repository *repo         = NULL;
@@ -155,73 +155,9 @@ s32 download_git_clone(s8 *url, s8 *path)
   return RC_SUCCESS;
 }
 
-s32 download_curl_https(s8 *url, s8 *path)
+inline RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 *pkg, u8 *type)
 {
-  s32 rc = 0;
-  FILE *f = NULL;
-  CURL *handle = NULL;
-
-  f = fopen(path, "wb");
-
-  if (f == NULL)
-    return -1;
-
-  handle = curl_easy_init();
-  if (handle == NULL)
-  {
-    SPAMLOG("libCURL", "curl_easy_init() = NULL");
-    return -2;
-  }
-  SPAMLOG("libCURL", "curl_easy_init() = (void *)%p", handle);
-
-  rc = curl_easy_setopt(handle, CURLOPT_URL, url);
-  if (rc != CURLE_OK) 
-  {
-    SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_URL, \"%s\") = %d", handle, url, rc);
-    return RC_CURL_ERROR;
-  }
-  SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_URL, \"%s\") = %d", handle, url, rc);
-
-  rc = curl_easy_setopt(handle, CURLOPT_WRITEDATA, f);
-  if (rc != CURLE_OK)
-  {
-    SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_WRITEDATA, (void *)%p) = %d", handle, f, rc);
-    return RC_CURL_ERROR;
-  }
-  SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_WRITEDATA, f) = %d", handle, rc);
-
-  rc = curl_easy_setopt(handle, CURLOPT_FOLLOWLOCATION, 1);
-  if (rc != CURLE_OK)
-  {
-    SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_FOLLOWLOCATION, 1) = %d", handle, rc);
-    return RC_CURL_ERROR;
-  }
-  SPAMLOG("libCURL", "curl_easy_setopt((void *)%p, CURLOPT_FOLLOWLOCATION, 1) = %d", handle, rc);
-
-  rc = curl_easy_perform(handle);
-  if (rc != CURLE_OK) 
-  {
-    SPAMLOG("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
-    return RC_CURL_ERROR;
-  }
-  SPAMLOG("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
-
-  if (file_size(path) <= 0)
-  {
-    SPAMLOG("libCURL", "curl_easy_perform((void *)%p) = %d", handle, rc);
-    return RC_CURL_EMPTY_FILE;
-  }
-
-  fclose(f);
-
-  SPAMLOG("spam", "download_curl_https(\"%s\", \"%s\") = 0", url, path);
-
-  return RC_SUCCESS;
-}
-
-RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 *pkg, u8 *type)
-{
-  s8 rc       = 0;
+  s32 rc      = 0;
   s8 *pkgname = NULL;
   s8 *pURL    = NULL;
   s8 *pURLend = NULL;
@@ -237,7 +173,7 @@ RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filep
     return RC_URL_UNKNOWN;
   }
 
-  pURLend = strcreplace(pURL, '"', '\0');
+  pURLend = strreplace(pURL, '"', '\0');
 
   if (pURLend == NULL)
   {
@@ -271,7 +207,7 @@ RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filep
       //(pURLend - 6); // '.tar.*z\0'
                        //          ^ << x7
       memcpy(filepath + strlen(filepath), (pURLend - 7), sizeof(s8) * 8);
-      rc = download_curl_https(pURL, filepath);
+      rc = https_download(pURL, filepath);
     } break;
     default:
     {

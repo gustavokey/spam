@@ -1,7 +1,14 @@
-#define MAX_FMT_BUFFERS 16
-#define MAX_FMT_BUFFER 1024
+#define MAX_FMT_BUFFERS 8
+#define MAX_FMT_BUFFER 512
 #define BETTER_C_ALL
 #include "betterC.h"
+
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <openssl/ssl.h>
+#include <openssl/err.h>
+#include <netdb.h>
 
 #include "archive.h"
 #include "archive_entry.h"
@@ -9,6 +16,7 @@
 #include "common.h"
 #include "instructions.h"
 
+#include "https.h"
 #include "download.h"
 #include "clone.h"
 #include "untar.h"
@@ -284,6 +292,7 @@ void help(void)
   return;
 }
 
+#include "https.c"
 #include "download.c"
 #include "clone.c"
 #include "untar.c"

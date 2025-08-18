@@ -1,11 +1,22 @@
 /////////////////////////////////////////////////////
 //
-// Description: stb style library, header only.
+// Description: cool shit.
 // Source:      https://codeberg.org/m4ya/betterC
 //
 
 #ifndef _BETTER_C_H
 #define _BETTER_C_H
+
+// @Note gcc cuckery
+#if __GNUC__
+#  ifndef _GNU_SOURCE
+#    define _GNU_SOURCE
+#  endif // _GNU_SOURCE
+#  ifndef _POSIX_C_SOURCE
+#    define _POSIX_C_SOURCE 199001L
+#  endif // _POSIX_C_SOURCE
+#endif // __GNUC__
+
 
 // @Note you'll likely want these three.
 #ifdef BETTER_C_ALL
@@ -13,7 +24,6 @@
 #  define BETTER_C_TYPES
 #  define BETTER_C_ASSERT
 #endif // BETTER_C_ALL
-
 
 /////////////////////////////////////////////////////
 //
@@ -71,6 +81,7 @@ typedef uint16_t u16;
 typedef uint8_t u8;
 typedef uintptr_t uptr;
 #define global static
+#define intern static
 #endif // BETTER_C_TYPES
 
 /////////////////////////////////////////////////////
@@ -106,6 +117,14 @@ typedef uintptr_t uptr;
 #  define ANSI_COLOR_MAGENTA "\x1b[35m"
 #  define ANSI_COLOR_CYAN    "\x1b[36m"
 #  define ANSI_COLOR_RESET   "\x1b[0m"
+#else
+#  define ANSI_COLOR_RED
+#  define ANSI_COLOR_GREEN
+#  define ANSI_COLOR_YELLOW
+#  define ANSI_COLOR_BLUE
+#  define ANSI_COLOR_MAGENTA
+#  define ANSI_COLOR_CYAN
+#  define ANSI_COLOR_RESET
 #endif // BETTER_C_ALL
 
 #define BETTER_CTODO(s, ...)                                                           \
@@ -125,7 +144,7 @@ typedef uintptr_t uptr;
 #define BETTER_CERROR(s, ...)                                                                                           \
     do {                                                                                                                \
       printf("====[ "ANSI_COLOR_RED"ERROR"ANSI_COLOR_RESET" ]==================================================================================..." "\n");\
-      printf("%s::"s":%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" ", __FILE__, __LINE__);                                                                   \
+      printf("%s::"s":%d "ANSI_COLOR_RED">>"ANSI_COLOR_RESET" ", __FILE__, __LINE__);                                                                     \
       printf(__VA_ARGS__);                                                                                              \
       printf("\n");                                                                                                     \
       printf("===============================================================================================..." "\n");\
@@ -167,6 +186,11 @@ typedef uintptr_t uptr;
 #  define assert(x) ((void)((x) || (__assert_fail(#x, __FILE__, __LINE__, __func__),0)))
 #endif
 
+// @Note source: https://www.youtube.com/watch?v=VdmeoMZjIgs
+// @Note source: https://x.com/vkrajacic/status/1749816169736073295
+#define strnoext(s, ...)         _strnoext(s, (struct strnoext_options) { .level = 1, __VA_ARGS__ })
+#define strreplace(s, c, r, ...) _strreplace(s, c, r, (struct strreplace_options) { .reverse = -1, __VA_ARGS__ })
+
 // @structures
 typedef struct btrC_Rawbytes {
   unsigned char *data;
@@ -184,30 +208,13 @@ typedef struct btrC_Strings {
   unsigned long long int capacity;
 } btrC_Strings;
 
-#ifndef _WIN32
-typedef struct btrC_files {
-    char **paths;
-    unsigned int count;
-    unsigned int capacity;
-} btrC_files;
+struct strreplace_options {
+  char reverse;
+};
 
-typedef struct btrC_dirstream {
-  int tell;
-  int fd;
-  int buf_pos;
-  int buf_end;
-  volatile int lock[1];
-  char buf[2048];
-} btrC_dirstream;
-
-typedef struct btrC_dirent {
-	unsigned int d_ino;
-	int d_off;
-	unsigned short d_reclen;
-	unsigned char d_type;
-	char d_name[256];
-} btrC_dirent;
-#endif // _WIN32
+struct strnoext_options {
+  int level;
+};
 
 /////////////////////////////////////////////////////
 // @Note declarations.
@@ -232,16 +239,14 @@ void         strfree(char *s);
 void         strsout(char **s);
 long int     strslen(char *const s[]);
 long int     strscount(char *const s[]);
-char*        strnoext(char *s);
-char*        strnoext2(char *s, int n);
+char*        _strnoext(char *s, struct strnoext_options opts);
 long int     strcindex(char *s, char c); // @Note Returns index of the first character occurrence.
-char*        strcreplace(char *s, char c, char r);
-char*        strrcreplace(char *s, char c, char r);
-char*        strrcreplace2(char *s, char e, char c, char r);
+char*        _strreplace(s8 *s, s8 c, s8 r, struct strreplace_options opts);
 char**       strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done.
 void         strsfree(char **s);
 char*        strstostr(char **s); // @Note allocates memory! use free() or strfree() when done.
 char**       strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done.
+char*        str_search(char *haystack, char *needle, long long int size, char reverse); // TODO
 /////////////////////////////////////////////////////
 //
 // :fs
@@ -260,10 +265,6 @@ bool            file_copy(char *dst, char *src);
 bool            file_copy_many(char *base, char **srcs);
 long long int   file_append(char *path, long long int size, char *data);
 long long int   file_size(char *path);
-#ifndef _WIN32
-btrC_dirstream* file_opendir(char *path);
-int             file_closedir(btrC_dirstream *dir);
-#endif // _WIN32
 /////////////////////////////////////////////////////
 //
 // :system
@@ -289,10 +290,10 @@ void vnfree(unsigned int n, ...);
   void __assert_fail(const char *expr, const char *file, int line, const char *func);
 #endif
 
-#if !(__GCC__ && __clang__)
+#if !(__GNUC__ && __clang__)
 extern inline void __popcountdi2(void) { return; } // @Note tcc hack.
                                                    // TODO: actually implement this?
-#endif // ! (__GCC__ & __clang__)
+#endif // ! (__GNUC__ & __clang__)
 
 #ifdef BETTER_C_IMPLEMENTATION
 /////////////////////////////////////////////////////
@@ -455,9 +456,10 @@ long int strslen(char *const s[])
   return length;
 }
 
-char *strnoext(char *s)
+char* _strnoext(char *s, struct strnoext_options opts)
 {
   char *ext = NULL;
+  char *tmp = NULL;
 
   if (s == NULL)
   {
@@ -465,17 +467,29 @@ char *strnoext(char *s)
     return NULL;
   }
 
-  ext = strrchr(s, '.');
-
-  if (ext == NULL)
+  while (opts.level)
   {
-    BETTER_CERROR("betterC", "(i8 *)null: '.' not found");
-    return NULL;
+    tmp = ext;
+
+    ext = strrchr(s, '.');
+
+    if (!ext)
+    {
+      BETTER_CERROR("betterC", "(i8 *)null: '.' not found");
+      return NULL;
+    }
+
+    if (tmp != NULL)
+      *tmp = '.';
+
+    *ext = '\0';
+
+    --opts.level;
   }
 
   *ext = '\0';
 
-  return s;
+  return ext;
 }
 
 long int strscount(char *const s[])
@@ -496,43 +510,6 @@ long int strscount(char *const s[])
 
   return count;
 }
-
-char *strnoext2(char *s, int n)
-{
-  char *ext = NULL;
-  char *tmp = NULL;
-
-  if (s == NULL)
-  {
-    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
-    return NULL;
-  }
-
-  while (n)
-  {
-    tmp = ext;
-
-    ext = strrchr(s, '.');
-
-    if (tmp != NULL)
-      *tmp = '.';
-
-    if (ext == NULL)
-    {
-      BETTER_CERROR("betterC", "(i8 *)null: '.' not found");
-      return NULL;
-    }
-
-    *ext = '\0';
-
-    --n;
-  }
-
-  *ext = '\0';
-
-  return ext;
-}
-
 
 long int strcindex(char *s, char c)
 {
@@ -555,7 +532,7 @@ long int strcindex(char *s, char c)
   return -1;
 }
 
-char *strcreplace(char *s, char c, char r)
+char* _strreplace(char *s, char c, char r, struct strreplace_options opts)
 {
   char *end = NULL;
 
@@ -565,58 +542,23 @@ char *strcreplace(char *s, char c, char r)
     return NULL;
   }
 
-  end = strchr(s, c);
-
-  if (end == NULL)
+  if (opts.reverse < 0)
   {
-    BETTER_CERROR("betterC", "(i8 *)null: '%c' not found", c);
-    return NULL;
+    end = strchr(s, c);
   }
-
-  *end = r;
-
-  return end;
-}
-
-char *strrcreplace(char *s, char c, char r)
-{
-  char *end = NULL;
-
-  if (s == NULL)
+  else if (opts.reverse == 1)
   {
-    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
-    return NULL;
+    end = strrchr(s, c);
   }
-
-  end = strrchr(s, c);
-
-  if (end == NULL)
+  else if (opts.reverse >= 0)
   {
-    BETTER_CERROR("betterC", "(i8 *)null: '%c' not found", c);
-    return NULL;
+    end = s;
+
+    end = strchr(s, opts.reverse);
+
+    while (*end != c && end != s)
+      --end;
   }
-
-  *end = r;
-
-  return end;
-}
-
-char *strrcreplace2(char *s, char e, char c, char r)
-{
-  char *end = NULL;
-
-  if (s == NULL)
-  {
-    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
-    return NULL;
-  }
-
-  end = s;
-
-  end = strchr(s, e);
-
-  while (*end != c)
-    --end;
 
   if (end == NULL)
   {
@@ -830,7 +772,7 @@ btrC_Rawbytes file_bytes(char *path)
   f = fopen(path, "rb");
 
   if (!f)
-  { BETTER_CERROR("betterC", "Failed to load file");
+  { BETTER_CLOG("betterC", "Failed to load: '%s'", path);
     return (btrC_Rawbytes) {0}; }
 
   size = file_size(path) + 1;
@@ -903,9 +845,6 @@ int file_printhex(char *path)
 
   while (i != bytes.size)
   {
-    if (i % 10 == 0)
-      printf("\n");
-
     if (*(bytes.data + i) <= 0xF)
       printf(" \\0x0%X", *(bytes.data + i));
     else
@@ -1058,96 +997,6 @@ long long int file_size(char *path)
 
   return size;
 }
-
-#ifndef _WIN32
-btrC_dirstream *file_opendir(char *path)
-{
-  int fd;
-  btrC_dirstream *dir;
-
-  fd = open(path, O_RDONLY|O_DIRECTORY|O_CLOEXEC);
-
-  if (fd < 0)
-  { BETTER_CERROR("betterC", "Failed to open directory");
-    return 0; }
-
-  dir = calloc(1, sizeof *dir);
-
-  dir->fd = fd;
-
-  return dir;
-}
-
-btrC_dirent *file_readdir(btrC_dirstream *directory)
-{
-  int length = 0;
-  btrC_dirent *entity;
-	
-  if (directory->buf_pos >= directory->buf_end)
-  {
-    __btrC_syscall4(length, 217, directory->fd, directory->buf, sizeof(directory->buf));
-
-    if (length <= 0)
-      return NULL;
-
-    directory->buf_end = length;
-    directory->buf_pos = 0;
-  }
-
-  entity = (void *)(directory->buf + directory->buf_pos);
-  directory->buf_pos += entity->d_reclen;
-  directory->tell = entity->d_off;
-
-	return entity;
-}
-
-btrC_files file_loadfiles(char *path)
-{
-  unsigned int counter = 0;
-  btrC_dirent *entity = NULL;
-  btrC_dirstream *dir = NULL;
-  btrC_files fs = {0};
-
-  dir = file_opendir(path);
-
-  if (dir != NULL)
-  {
-    while ((entity = file_readdir(dir)) != NULL)
-      if ((strcmp(entity->d_name, ".") != 0) && (strcmp(entity->d_name, "..") != 0))
-        ++counter;
-
-    fs.capacity = counter;
-    fs.paths = (char **)malloc(sizeof(char *) * fs.capacity);
-
-    for (unsigned int i = 0; i < fs.capacity; i++)
-      fs.paths[i] = (char *)malloc(sizeof(char) * 2048);
-
-    file_closedir(dir);
-
-    // TODO: file_scandir()
-    // file_scandir(path, &fs);
-
-    if (fs.count != fs.capacity)
-      printf("Read files count do not match capacity allocated\n");
-  }
-  else
-    printf("[temp] Failed to open\n");
-
-  return fs;
-}
-
-// TODO: file_scandir()
-
-int file_closedir(btrC_dirstream *dir)
-{
-  int rc = 0;
-
-  rc = close(dir->fd);
-  free(dir);
-
-  return rc;
-}
-#endif // _WIN32
 /////////////////////////////////////////////////////
 //
 // @system
@@ -1326,7 +1175,7 @@ int cmd_run_str(char *cmd)
       if (**arguments == '\'')
       {
         **arguments =  ' ';
-        strrcreplace(*arguments, '\'', ' ');
+        _strreplace(*arguments, '\'', ' ', (struct strreplace_options) { .reverse = 1 });
       }
     }
 

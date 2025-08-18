@@ -1,7 +1,7 @@
 #ifndef UNTAR_C_INCLUDED
 #define UNTAR_C_INCLUDED
 
-s32 untar_archive_copydata(struct archive *ar, struct archive *aw)
+intern inline s32 untar_archive_copydata(struct archive *ar, struct archive *aw)
 {
   const void *buff = NULL;
   s64 offset = 0;
@@ -30,14 +30,13 @@ s32 untar_archive_copydata(struct archive *ar, struct archive *aw)
   return 0;
 }
 
-RCode untar_archive(s8 *filename, s8 *filter)
+intern inline RCode untar_archive(s8 *filename, s8 *filter)
 {
   struct archive *a = NULL;
   struct archive *ext = NULL;
   struct archive_entry *entry = NULL;
   bool is_root = true;
   const s8 *root = NULL;
-  s8 *name = NULL;
   s32 rc = 0;
 
   SPAMLOG("libarchive", "archive_untar(\"%s\")", filename);
@@ -69,7 +68,7 @@ RCode untar_archive(s8 *filename, s8 *filter)
     {
       root = archive_entry_pathname(entry);
       memcpy(filename, root, sizeof(s8) * (strlen(root) + 1));
-      strrcreplace(filename, '/', '\0');
+      strreplace(filename, '/', '\0', .reverse = 1);
       is_root = !is_root;
     }
 
@@ -113,7 +112,7 @@ RCode untar_archive(s8 *filename, s8 *filter)
   return RC_SUCCESS;
 }
 
-RCode untar_routine(s8 *filename)
+extern inline RCode untar_routine(s8 *filename)
 {
   u8 rc = 0;
   s8 *ext = NULL;

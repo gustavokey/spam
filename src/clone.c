@@ -1,7 +1,7 @@
 #ifndef CLONE_C_INCLUDED
 #define CLONE_C_INCLUDED
 
-void clone_progress_stdout(const progress_data *pd)
+intern inline void clone_progress_stdout(const progress_data *pd)
 {
   static u8 log = 1;
 
@@ -59,7 +59,7 @@ void clone_progress_stdout(const progress_data *pd)
   return;
 }
 
-s32 clone_fetch_progress(const git_indexer_progress *stats, void *payload)
+intern inline s32 clone_fetch_progress(const git_indexer_progress *stats, void *payload)
 {
   static bool log = true;
 
@@ -80,7 +80,7 @@ s32 clone_fetch_progress(const git_indexer_progress *stats, void *payload)
   return 0;
 }
 
-void clone_checkout_progress(const s8 *path, u64 current, u64 total, void *payload)
+extern inline void clone_checkout_progress(const s8 *path, u64 current, u64 total, void *payload)
 {
   static bool log = true;
 

@@ -82,7 +82,7 @@
 
 #define PACKAGE_OPENSSL() \
   "^dev-libs/openssl https://github.com/openssl/openssl/releases/download/openssl-3.5.2/openssl-3.5.2.tar.gz" \
-  ">> /bin/sh sh -c ./Configure" \
+  ">> /bin/sh sh -c './Configure -static'" \
   ">> /usr/bin/make make -j12"
 
 #define PACKAGE_NGHTTP2() \

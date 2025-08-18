@@ -1,7 +1,7 @@
 #ifndef BUILD_C_INCLUDED
 #define BUILD_C_INCLUDED
 
-btrC_String build_instructions_load(void)
+extern inline btrC_String build_instructions_load(void)
 {
   btrC_String instructions = {0};
   s8 *home = NULL;
@@ -21,7 +21,7 @@ btrC_String build_instructions_load(void)
   return instructions;
 }
 
-void build_instructions_unload(btrC_String builds)
+intern inline void build_instructions_unload(btrC_String builds)
 {
   string_free(builds);
 
@@ -30,7 +30,7 @@ void build_instructions_unload(btrC_String builds)
   return;
 }
 
-RCode build_package(s8 *instructions, s8 *pkg)
+intern inline RCode build_package(s8 *instructions, s8 *pkg)
 {
   s8 *cmd_begin          = NULL;
   s8 *cmd_end            = NULL;
@@ -57,7 +57,7 @@ RCode build_package(s8 *instructions, s8 *pkg)
     if (cmd_begin == NULL)
       return RC_MISSING_PACKAGE_BUILD;
 
-    cmd_end = strrcreplace2(cmd_begin, '\n', '"', '\0');
+    cmd_end = strreplace(cmd_begin, '"', '\0', .reverse = '\n');
 
     rc = cmd_run_str(cmd_begin);
     if (rc)
@@ -71,7 +71,7 @@ RCode build_package(s8 *instructions, s8 *pkg)
   return RC_SUCCESS;
 }
 
-s8 *build_find_commands(s8 *instructions, bool *done)
+intern inline s8 *build_find_commands(s8 *instructions, bool *done)
 {
   s8 *path = NULL;
   s8 *path_begin = NULL;
@@ -94,7 +94,7 @@ s8 *build_find_commands(s8 *instructions, bool *done)
   return path;
 }
 
-void build_should_mkdir(s8 *instructions)
+intern inline void build_should_mkdir(s8 *instructions)
 {
   s8 *directory = NULL; // @Note no need to reset this pointer
   s8 *directory_end = NULL;
@@ -107,7 +107,7 @@ void build_should_mkdir(s8 *instructions)
          *(directory - 0) == '+' )
     {
       ++directory;
-      directory_end = strcreplace(directory, '"', '\0');
+      directory_end = strreplace(directory, '"', '\0');
       mkd(directory);
       *directory_end = '"';
     }
@@ -115,7 +115,7 @@ void build_should_mkdir(s8 *instructions)
          *(directory - 0) == '@' )
     {
       ++directory;
-      directory_end = strcreplace(directory, '"', '\0');
+      directory_end = strreplace(directory, '"', '\0');
       mkd(directory);
       changedir(directory);
       *directory_end = '"';
@@ -124,7 +124,7 @@ void build_should_mkdir(s8 *instructions)
          *(directory - 0) == '~' )
     {
       ++directory;
-      directory_end = strcreplace(directory, '"', '\0');
+      directory_end = strreplace(directory, '"', '\0');
       changedir(directory);
       *directory_end = '"';
     }
@@ -135,7 +135,7 @@ void build_should_mkdir(s8 *instructions)
   return;
 }
 
-void build_should_setenv(s8 *instructions)
+intern inline void build_should_setenv(s8 *instructions)
 {
   s8 *env = NULL;
   s8 *flag = NULL;
@@ -150,8 +150,8 @@ void build_should_setenv(s8 *instructions)
          *(env - 0) == '.' )
     {
       ++env;
-      env_end = strrcreplace2(env, '\n', '"', '\0');
-      flag = strcreplace(env, '=', '\0');
+      env_end = strreplace(env, '"', '\0', .reverse = '\n');
+      flag = strreplace(env, '=', '\0');
 
       catenv(env, flag + 1);
 
@@ -167,7 +167,7 @@ void build_should_setenv(s8 *instructions)
   return;
 }
 
-RCode build_routine(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 **pkgs)
+extern inline RCode build_routine(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 **pkgs)
 {
   u8 rc = 0;
   u8 type = 0;
@@ -209,7 +209,7 @@ RCode build_routine(btrC_String instructions, btrC_String homepath, s8 *filepath
 
   ++pkgs;
 
-  strrcreplace(filepath, '/', '\0'); // Remove .../packages/... => .../packages'\0'
+  strreplace(filepath, '/', '\0', .reverse = 1); // Remove .../packages/... => .../packages'\0'
 
   build_routine(instructions, homepath, filepath, pkgs);
 
