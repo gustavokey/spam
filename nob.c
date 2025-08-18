@@ -56,6 +56,8 @@ global s8 *srcdir[] = {
   "src/main.c",
   "src/untar.c",
   "src/untar.h",
+  "src/https.c",
+  "src/https.h",
   "test/cmd_sh.c",
   "test/environment.c",
   "test/hello.tar.gz",
