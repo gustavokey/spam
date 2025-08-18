@@ -20,17 +20,15 @@
 #define RESOURCES    "./resources"
 
 #define INCLUDE_BETTERC    RESOURCES
+
 #define INCLUDE_GIT2       RESOURCES"/libgit2/include"
 #define INCLUDE_SSL        RESOURCES"/openssl/include/openssl"
-#define INCLUDE_CRYPTO     RESOURCES"/openssl/include/crypto"
 #define INCLUDE_LIBARCHIVE RESOURCES"/libarchive/libarchive"
-#define INCLUDE_ZLIB       RESOURCES"/zlib"
 #define INCLUDE_LZMA       RESOURCES"/xz-utils/src/liblzma/api"
 
 #define LIBS_GIT2          RESOURCES"/libgit2/build"
 #define LIBS_SSL           RESOURCES"/openssl"
 #define LIBS_LIBARCHIVE    RESOURCES"/libarchive/.libs"
-#define LIBS_ZLIB          RESOURCES"/zlib"
 #define LIBS_LZMA          RESOURCES"xz-utils/src/liblzma/.libs"
 
 #define STATIC_LIBS  \
@@ -38,7 +36,6 @@
   "-l:libssl.a",     \
   "-l:libcrypto.a",  \
   "-l:libarchive.a", \
-  "-l:libz.a",       \
   "-l:liblzma.a",    \
   "-l:libacl.a"
 
@@ -98,15 +95,12 @@ s32 main(s32 argc, s8 **argv)
               "-I"INCLUDE_BETTERC,
               "-I"INCLUDE_GIT2,
               "-I"INCLUDE_SSL,
-              "-I"INCLUDE_CRYPTO,
               "-I"INCLUDE_LIBARCHIVE,
-              "-I"INCLUDE_ZLIB,
               "-I"INCLUDE_LZMA,
               "./src/main.c", "-o", "./build/spam",
               "-L"LIBS_GIT2,
               "-L"LIBS_SSL,
               "-L"LIBS_LIBARCHIVE,
-              "-L"LIBS_ZLIB,
               "-L"LIBS_LZMA,
               STATIC_LIBS );
     if (rc)
@@ -123,13 +117,10 @@ s32 main(s32 argc, s8 **argv)
              "-ggdb", "-Wall", "-Wextra",
              "-I"INCLUDE_BETTERC,
              "-L"INCLUDE_LIBARCHIVE,
-             "-L"INCLUDE_ZLIB,
              "./test/untar.c", "-o", "./test/untar",
              "-L"LIBS_LIBARCHIVE,
-             "-L"LIBS_ZLIB,
              "-l:libarchive.a",
              "-l:libacl.a",
-             "-l:libz.a",
              "-l:liblzma.a" );
 
         cmd( CC_PATH,
@@ -187,8 +178,8 @@ s32 main(s32 argc, s8 **argv)
         Raw_Time = time(NULL);
         timeinfo = localtime(&Raw_Time);
 
-        //rc = cmd( "/usr/bin/git", "git", "commit", "-m", fmt("nob --update-git @ %s", asctime(timeinfo)) );
-        rc = cmd( "/usr/bin/git", "git", "commit", "-m", "libcurl removed" );
+        rc = cmd( "/usr/bin/git", "git", "commit", "-m", fmt("nob --update-git @ %s", asctime(timeinfo)) );
+        //rc = cmd( "/usr/bin/git", "git", "commit", "-m", "update" );
         if (rc)
           return rc;
 
