@@ -98,7 +98,7 @@ static inline s32 https_resolve_hostname(s8 *hostname , s8 *ip)
   rc = getaddrinfo( hostname , "https", &hints , &servinfo );
   if (rc) 
   {
-    BETTER_CERROR("main", "Failed to resolve hostname: '%s'", gai_strerror(rc));
+    BETTER_CERROR("spam", "Failed to resolve hostname: '%s'", gai_strerror(rc));
     return 1;
   }
 
@@ -127,7 +127,7 @@ static inline s32 https_split_url_into_host_urlpath(s8 url[], s8 host[], s8 urlp
   return 0;
 }
 
-static inline s32 https_download(s8 *url, s8 *path)
+extern inline s32 https_download(s8 *url, s8 *path)
 {
   struct sockaddr_in server        = {0};
   SSL_CTX* ctx                     = NULL;
@@ -159,40 +159,40 @@ static inline s32 https_download(s8 *url, s8 *path)
 
   https_resolve_hostname(host, ip);
 
-  BETTER_CLOG("main", "Resolved hostname from '%s' to '%s'", host, ip);
+  BETTER_CLOG("spam", "Resolved hostname from '%s' to '%s'", host, ip);
 
   // TCP
-  BETTER_CLOG("main", "Connecting to tcp server...");
+  BETTER_CLOG("spam", "Connecting to tcp server...");
   sockfd = https_connect_over_tcp(ip, PORT, &server);
   if (sockfd < 0)
   {
-    BETTER_CERROR("main", "Failed to connect => ip:'%s'", ip);
+    BETTER_CERROR("spam", "Failed to connect => ip:'%s'", ip);
     return 1;
   }
-  BETTER_CLOG("main", "Connected to server ip: %s", ip);
+  BETTER_CLOG("spam", "Connected to server ip: %s", ip);
 
   // SSL
-  BETTER_CLOG("main", "Upgrading to ssl connection...");
+  BETTER_CLOG("spam", "Upgrading to ssl connection...");
   rc = https_connect_over_ssl(sockfd, &ssl, &ctx);
   switch (rc)
   {
     case -1:
     {
-      BETTER_CERROR("main", "Failed to create ssl context");
+      BETTER_CERROR("spam", "Failed to create ssl context");
       return 1;
     } break;
     case -2:
     {
-      BETTER_CERROR("main", "Failed to load certificates");
+      BETTER_CERROR("spam", "Failed to load certificates");
       return 2;
     } break;
     case 0:
     {
-      BETTER_CERROR("main", "Failed SSL_connect()");
+      BETTER_CERROR("spam", "Failed SSL_connect()");
       goto _defer;
     } break;
   }
-  BETTER_CLOG("main", "Session created succesfully");
+  BETTER_CLOG("spam", "Session created succesfully");
 
   //////////////////////////////////////////////////////////////////////////
   //
@@ -202,7 +202,7 @@ static inline s32 https_download(s8 *url, s8 *path)
 
   SSL_write(ssl, request, strlen(request));
 
-  BETTER_CLOG("main", "Sended Request:");
+  BETTER_CLOG("spam", "Sended Request:");
   fwrite(request, strlen(request), sizeof(u8), stdout);
 
   //////////////////////////////////////////////////////////////////////////
@@ -217,13 +217,13 @@ static inline s32 https_download(s8 *url, s8 *path)
 
     if (bytes >= RESPONSE_SIZE)
     {
-      BETTER_CERROR("main", "Maximum RESPONSE_SIZE reached: bytes >= %d", RESPONSE_SIZE);
+      BETTER_CERROR("spam", "Maximum RESPONSE_SIZE reached: bytes >= %d", RESPONSE_SIZE);
       goto _defer;
     }
 
     if (response_length < 0)
     {
-      BETTER_CERROR("main", "Failed to read on ssl socket: SSL_read() < 0");
+      BETTER_CERROR("spam", "Failed to read on ssl socket: SSL_read() < 0");
       goto _defer;
     }
 
@@ -258,21 +258,21 @@ static inline s32 https_download(s8 *url, s8 *path)
 
           strreplace(redirect, '\0', '\r');
           https_resolve_hostname(host, ip);
-          BETTER_CLOG("main", "Resolved hostname from '%s' to '%s'", host, ip);
+          BETTER_CLOG("spam", "Resolved hostname from '%s' to '%s'", host, ip);
 
-          BETTER_CLOG("main", "Reconnecting to tcp server");
+          BETTER_CLOG("spam", "Reconnecting to tcp server");
           sockfd = https_reconnect_over_tcp(sockfd, ip, PORT, &server);
           if (sockfd < 0)
           {
-            BETTER_CERROR("main", "Failed tcp reconnection");
+            BETTER_CERROR("spam", "Failed tcp reconnection");
             goto _defer;
           }
 
-          BETTER_CLOG("main", "Upgrading to ssl connection");
+          BETTER_CLOG("spam", "Upgrading to ssl connection");
           rc = https_reconnect_over_ssl(sockfd, &ssl, &ctx);
           if (!rc)
           {
-            BETTER_CERROR("main", "Failed ssl reconnection");
+            BETTER_CERROR("spam", "Failed ssl reconnection");
             goto _defer;
           }
 
@@ -282,7 +282,7 @@ static inline s32 https_download(s8 *url, s8 *path)
           https_create_get_request(request, host, urlpath, ip);
           SSL_write(ssl, request, strlen(request));
 
-          BETTER_CLOG("main", "Sended Request:");
+          BETTER_CLOG("spam", "Sended Request:");
           fwrite(request, strlen(request), sizeof(u8), stdout);
 
           i = -1;
@@ -296,7 +296,7 @@ static inline s32 https_download(s8 *url, s8 *path)
     ++i;
   }
 
-  BETTER_CLOG("main", "Received Response:");
+  BETTER_CLOG("spam", "Received Response:");
   fwrite(response, strlen(response), sizeof(u8), stdout);
 
   //////////////////////////////////////////////////////////////////////////
@@ -313,8 +313,8 @@ static inline s32 https_download(s8 *url, s8 *path)
     bytes_total += bytes;
   }
 
-  BETTER_CLOG("main", "Path: %s", path);
-  BETTER_CLOG("main", "Size: %.2lf MiB", ( ((f64)bytes_total) / (1024.0f * 1024.0f) ));
+  BETTER_CLOG("spam", "Path: %s", path);
+  BETTER_CLOG("spam", "Size: %.2lf MiB", ( ((f64)bytes_total) / (1024.0f * 1024.0f) ));
 
   fclose(f);
 
