@@ -7,7 +7,6 @@ Build dependencies:
   - libssl
   - libcrypto
   - libarchive
-  - libz
   - liblzma
   - libacl
 
