@@ -113,7 +113,7 @@ static inline s32 https_resolve_hostname(s8 *hostname , s8 *ip)
   return 0;
 }
 
-static inline s32 https_split_url_into_host_urlpath(s8 *url, s8 *host, s8 *urlpath)
+static inline s32 https_split_url_into_host_urlpath(s8 *url, s8 host[], s8 urlpath[])
 {
   s8 *host_begin    = NULL;
   s8 *urlpath_begin = NULL;
