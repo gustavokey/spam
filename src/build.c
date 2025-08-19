@@ -98,11 +98,14 @@ intern inline void build_should_mkdir(s8 *instructions)
 {
   s8 *directory = NULL; // @Note no need to reset this pointer
   s8 *directory_end = NULL;
+  bool quit = false; 
 
   directory = instructions;
 
-  while (*directory != '>' && *directory != '\0')
+  while (!quit)
   {
+    quit = ( (bool)(*(directory + 0) == '>'  && *(directory + 1) == '>') | (bool)(*(directory + 0) == '\n' && *(directory + 1) == '\n') );
+
     if ( *(directory - 1) == '"' && 
          *(directory - 0) == '+' )
     {
