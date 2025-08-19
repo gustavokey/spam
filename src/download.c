@@ -98,63 +98,6 @@ intern inline bool download_url_find(s8 *instructions, s8 *pkg)
   return false;
 }
 
-intern inline s32 download_git_clone(s8 *url, s8 *path)
-{
-  s32 rc = 0;
-  git_repository *repo         = NULL;
-  git_clone_options clone_opts = {0};
-  progress_data d              = {0};
-  const git_error *err               = NULL;
-
-  git_libgit2_init();
-
-  SPAMLOG("libgit2", "git_libgit2_init() = (void)");
-
-  clone_opts.version                                = GIT_CLONE_OPTIONS_VERSION;
-	 clone_opts.checkout_opts.version                  = GIT_CHECKOUT_OPTIONS_VERSION;
-  clone_opts.checkout_opts.checkout_strategy        = GIT_CHECKOUT_SAFE;
-  clone_opts.checkout_opts.progress_cb              = clone_checkout_progress;
-  clone_opts.checkout_opts.progress_payload         = &d;
-	 clone_opts.fetch_opts                             = (git_fetch_options) GIT_FETCH_OPTIONS_INIT; // TODO: initialize each field
-	 clone_opts.fetch_opts.depth                       = 1;
-  clone_opts.fetch_opts.callbacks.transfer_progress = clone_fetch_progress;
-  clone_opts.fetch_opts.callbacks.payload           = &d;
-
-  git_libgit2_opts(GIT_OPT_SET_SSL_CERT_LOCATIONS, NULL, "/etc/ssl/certs"); // @TODO: remove hardcoded path
-
-  rc = git_clone(&repo, url, path, &clone_opts);
-
-  SPAMLOG("libgit2", "git_clone((git_repository **)%p, \"%s\", \"%s\", (git_clone_options *)%p) = %d", &repo, url, path, &clone_opts, rc);
-
-  switch (rc)
-  {
-    case 0: {
-    } break;
-    case -4: {
-      SPAMLOG("libgit2", "Directory '%s' already exists", path);
-      return RC_SUCCESS;
-    } break;
-    default: {
-      err = giterr_last();
-      SPAMERROR("libgit2", "Failed to clone: %s", err->message);
-      return RC_LIBGIT2_ERROR;
-    } break;
-  }
-
-  git_libgit2_shutdown();
-
-  SPAMLOG("libgit2", "git_libgit2_shutdown() = (void)");
-
-  if (repo != NULL)
-    git_repository_free(repo);
-
-  SPAMLOG("libgit2", "git_repository_free((git_repository *)%p) = (void)", repo);
-
-  SPAMLOG("spam", "download_git_clone(\"%s\", \"%s\") = %d", url, path, rc);
-
-  return RC_SUCCESS;
-}
-
 inline RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 *pkg, u8 *type)
 {
   s32 rc      = 0;
@@ -200,7 +143,7 @@ inline RCode download_package(btrC_String instructions, btrC_String homepath, s8
     } break;
     case URLTYPE_GIT:
     {
-      rc = download_git_clone(pURL, filepath);
+      rc = clone_git_repository(pURL, filepath);
     } break;
     case URLTYPE_ARCHIVE:
     {

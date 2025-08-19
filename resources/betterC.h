@@ -118,13 +118,13 @@ typedef uintptr_t uptr;
 #  define ANSI_COLOR_CYAN    "\x1b[36m"
 #  define ANSI_COLOR_RESET   "\x1b[0m"
 #else
-#  define ANSI_COLOR_RED
-#  define ANSI_COLOR_GREEN
-#  define ANSI_COLOR_YELLOW
-#  define ANSI_COLOR_BLUE
-#  define ANSI_COLOR_MAGENTA
-#  define ANSI_COLOR_CYAN
-#  define ANSI_COLOR_RESET
+#  define ANSI_COLOR_RED     ""
+#  define ANSI_COLOR_GREEN   ""
+#  define ANSI_COLOR_YELLOW  ""
+#  define ANSI_COLOR_BLUE    ""
+#  define ANSI_COLOR_MAGENTA ""
+#  define ANSI_COLOR_CYAN    ""
+#  define ANSI_COLOR_RESET   ""
 #endif // BETTER_C_ALL
 
 #define BETTER_CTODO(s, ...)                                                           \
@@ -756,7 +756,7 @@ bool changedir(char *dir)
   rc = CHDIR(dir);
 
   if (rc != 0)
-    BETTER_CERROR("betterC", "Failed to change directory");
+    BETTER_CERROR("betterC", "Failed to change working directory: '%s'", dir);
   else 
     BETTER_CLOG("betterC", "Working directory: '%s'", dir);
 

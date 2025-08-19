@@ -96,7 +96,8 @@ intern inline s8 *build_find_commands(s8 *instructions, bool *done)
 
 intern inline void build_should_mkdir(s8 *instructions)
 {
-  s8 *directory = NULL; // @Note no need to reset this pointer
+  s32 rc = 0;
+  s8 *directory = NULL;
   s8 *directory_end = NULL;
   bool quit = false; 
 
@@ -104,7 +105,8 @@ intern inline void build_should_mkdir(s8 *instructions)
 
   while (!quit)
   {
-    quit = ( (bool)(*(directory + 0) == '>'  && *(directory + 1) == '>') | (bool)(*(directory + 0) == '\n' && *(directory + 1) == '\n') );
+    quit = ( (bool)(*(directory + 0) == '>'  && *(directory + 1) == '>') |
+             (bool)(*(directory + 0) == '\n' && *(directory + 1) == '\n') );
 
     if ( *(directory - 1) == '"' && 
          *(directory - 0) == '+' )

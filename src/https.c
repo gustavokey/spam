@@ -146,9 +146,6 @@ extern inline s32 https_download(s8 *url, s8 *path)
   s8*      redirect                = NULL;
   FILE*    f                       = NULL;
 
-  //bool     drained                 = false;
-  //s64      tail                    = 0;
-
   if (!url || !path)
     return -1;
 
@@ -230,98 +227,15 @@ extern inline s32 https_download(s8 *url, s8 *path)
       goto _defer;
     }
 
-#if 0
-    if (*(response + i) == '\n')
-    {
-      redirect = strchr(response, ' ') + 1;
-      if ( *(redirect + 0) == '3' &&
-           *(redirect + 1) == '0' )
-      {
-        redirect = (char *)((u64)strstr(redirect, "Location: https://") | (u64)strstr(redirect, "location: https://")) + 10;
-
-        if ( (redirect - 10) )
-        {
-          memset(host, 0, HOST_SIZE);
-          memset(urlpath, 0, URLPATH_SIZE);
-          memset(ip, 0, 16);
-
-          strreplace(redirect, '\r', '\0');
-          https_split_url_into_host_urlpath(redirect, host, urlpath);
-          printf("\n");
-          printf("  redirected: %s\n"
-                 "  |\n"
-                 "  |--> %s\n"
-                 "  |\n"
-                 "  +--> %s\n\n", redirect, host, urlpath );
-
-          strreplace(redirect, '\0', '\r');
-          https_resolve_hostname(host, ip);
-          BETTER_CLOG("spam", "Resolved hostname from '%s' to '%s'", host, ip);
-
-          while (!drained)
-          {
-            if (*response == '\r' || *response == '\n')
-              ++tail;
-
-            if (tail == 4)
-              drained = true;
-
-            response_length = SSL_read(ssl, (response + 0), sizeof(u8) * 1);
-          }
-
-          BETTER_CLOG("spam", "Reconnecting to tcp server");
-          sockfd = https_reconnect_over_tcp(sockfd, ip, PORT, &server);
-          if (sockfd < 0)
-          {
-            BETTER_CERROR("spam", "Failed tcp reconnection");
-            goto _defer;
-          }
-
-          BETTER_CLOG("spam", "Upgrading to ssl connection");
-          rc = https_reconnect_over_ssl(sockfd, &ssl, &ctx);
-          if (!rc)
-          {
-            BETTER_CERROR("spam", "Failed ssl reconnection");
-            goto _defer;
-          }
-
-          memset(request, 0, REQUEST_SIZE);
-          memset(response, 0, RESPONSE_SIZE);
-
-          https_create_get_request(request, host, urlpath, ip);
-          SSL_write(ssl, request, strlen(request));
-
-          BETTER_CLOG("spam", "Sended Request:");
-          fwrite(request, strlen(request), sizeof(u8), stdout);
-
-          i = -1;
-          bytes = 0;
-        }
-      }
-      else
-      {
-        while (!drained)
-        {
-          if (*response == '\r' || *response == '\n')
-            ++tail;
-
-          if (tail == 4)
-            drained = true;
-
-          response_length = SSL_read(ssl, (response + 0), sizeof(u8) * 1);
-        }
-      }
-    }
-#endif
-
-
-#if 1
     if (*(response + i) == '\n')
     {
       if ( *(response + i - 1) == '\r' &&
            *(response + i - 2) == '\n' &&
            *(response + i - 3) == '\r' )
       {
+        BETTER_CLOG("spam", "Received Response:");
+        fwrite(response, strlen(response), sizeof(u8), stdout);
+
         redirect = strchr(response, ' ') + 1;
         if ( *(redirect + 0) == '3' &&
              *(redirect + 1) == '0' )
@@ -377,21 +291,17 @@ extern inline s32 https_download(s8 *url, s8 *path)
           break;
       }
     }
-#endif
 
     ++i;
   }
-
-  BETTER_CLOG("spam", "Received Response:");
-  fwrite(response, strlen(response), sizeof(u8), stdout);
+  memset(response, 0, RESPONSE_SIZE);
+  bytes = 0;
 
   //////////////////////////////////////////////////////////////////////////
   //
   // => response (body)
   // 
   f = fopen(path, "wb");
-  memset(response, 0, RESPONSE_SIZE);
-  bytes = 0;
 
   while ( (bytes = SSL_read(ssl, response, sizeof(u8))) > 0 )
   {

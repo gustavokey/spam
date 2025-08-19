@@ -12,6 +12,7 @@
 
 #include "archive.h"
 #include "archive_entry.h"
+#include "git2.h"
 
 #include "common.h"
 #include "instructions.h"
@@ -23,17 +24,17 @@
 #include "build.h"
 
 enum ArgumentOptions {
-  OPTION_ASK,
   OPTION_LIST,
   OPTION_SYNC,
+  OPTION_ASK,
 
-  OPTION_COUNT = OPTION_SYNC + 1,
+  OPTION_COUNT = OPTION_ASK + 1,
 };
 
 global s8 *options[] = {
-  [OPTION_ASK]  = "-a",
   [OPTION_LIST] = "-l",
   [OPTION_SYNC] = "--sync",
+  [OPTION_ASK]  = "-a",
 };
 
 enum ReturnCodes {
