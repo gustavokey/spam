@@ -36,7 +36,7 @@ intern inline RCode build_package(s8 *instructions, s8 *pkg)
   s8 *cmd_end            = NULL;
   s8 *fpkg               = NULL;
   bool done              = false;
-  s32 rc                 = 0;
+  RCode rc               = 0;
 
   if (instructions == NULL)
     return RC_INSTRUCTIONS_NULL;
@@ -96,7 +96,7 @@ intern inline s8 *build_find_commands(s8 *instructions, bool *done)
 
 intern inline void build_should_mkdir(s8 *instructions)
 {
-  s32 rc = 0;
+  RCode rc = 0;
   s8 *directory = NULL;
   s8 *directory_end = NULL;
   bool quit = false; 
@@ -174,7 +174,7 @@ intern inline void build_should_setenv(s8 *instructions)
 
 extern inline RCode build_routine(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 **pkgs)
 {
-  u8 rc = 0;
+  RCode rc = 0;
   u8 type = 0;
 
   if (strcmp(*pkgs, rcodes[RC_PACKAGE_UNKNOWN]) != 0)

@@ -37,7 +37,7 @@ intern inline RCode untar_archive(s8 *filename, s8 *filter)
   struct archive_entry *entry = NULL;
   bool is_root = true;
   const s8 *root = NULL;
-  s32 rc = 0;
+  RCode rc = 0;
 
   SPAMLOG("libarchive", "archive_untar(\"%s\")", filename);
 
@@ -114,8 +114,8 @@ intern inline RCode untar_archive(s8 *filename, s8 *filter)
 
 extern inline RCode untar_routine(s8 *filename)
 {
-  u8 rc = 0;
-  s8 *ext = NULL;
+  RCode rc = 0;
+  s8 *ext  = NULL;
 
   ext = strrchr(filename, '.') - 4;
 

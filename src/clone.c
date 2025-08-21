@@ -69,7 +69,7 @@ intern inline void clone_git_checkout_progress(const s8 *path, u64 current, u64 
 
 extern inline s32 clone_git_repository(s8 *url, s8 *path)
 {
-  s32 rc = 0;
+  RCode rc = 0;
   git_repository *repo         = NULL;
   git_clone_options clone_opts = {0};
   progress_data d              = {0};

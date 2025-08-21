@@ -42,6 +42,7 @@
 global s8 *srcdir[] = {
   "nob.c",
   "resources/betterC.h",
+  "resources/https.h",
   "src/build.c",
   "src/build.h",
   "src/clone.c",
@@ -53,8 +54,6 @@ global s8 *srcdir[] = {
   "src/main.c",
   "src/untar.c",
   "src/untar.h",
-  "src/https.c",
-  "src/https.h",
   "test/cmd_sh.c",
   "test/environment.c",
   "test/hello.tar.gz",

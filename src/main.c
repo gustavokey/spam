@@ -1,23 +1,18 @@
-#define MAX_FMT_BUFFERS 8
-#define MAX_FMT_BUFFER 512
+#include "common.h"
+
+// THIRD-PARTY
 #define BETTER_C_ALL
 #include "betterC.h"
 
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#include <openssl/ssl.h>
-#include <openssl/err.h>
-#include <netdb.h>
+#define HTTPS_IMPLEMENTATION
+#include "https.h"
 
 #include "archive.h"
 #include "archive_entry.h"
 #include "git2.h"
 
-#include "common.h"
-#include "instructions.h"
-
-#include "https.h"
+// SPAM
+#include "instructions.h" // @Note name, url, and build
 #include "download.h"
 #include "clone.h"
 #include "untar.h"
@@ -31,12 +26,6 @@ enum ArgumentOptions {
   OPTION_COUNT = OPTION_ASK + 1,
 };
 
-global s8 *options[] = {
-  [OPTION_LIST] = "-l",
-  [OPTION_SYNC] = "--sync",
-  [OPTION_ASK]  = "-a",
-};
-
 enum ReturnCodes {
   RC_SUCCESS,
   RC_NULL,
@@ -44,7 +33,6 @@ enum ReturnCodes {
   RC_ARGV1_NULL,
   RC_ARGV_UNKNOWN,
   RC_PACKAGE_NULL,
-  RC_PACKAGEPATH_NULL,
   RC_PACKAGE_UNKNOWN,
   RC_REPOSITORY_NULL,
   RC_INSTRUCTIONS_NULL,
@@ -52,8 +40,7 @@ enum ReturnCodes {
   RC_URL_UNKNOWN,
   RC_URL_UNKNOWN_SIZE,
   RC_LIBGIT2_ERROR,
-  RC_CURL_ERROR,
-  RC_CURL_EMPTY_FILE,
+  RC_HTTPS_ERROR,
   RC_UNTAR_ERROR,
   RC_BUILD_CMD_FAILED,
   RC_BUFFER_OVERFLOW,
@@ -62,14 +49,19 @@ enum ReturnCodes {
   CODES_COUNT = RC_UNKNOWN_ERROR + 1,
 };
 
-global s8 *rcodes[] = {
+global const s8 *options[] = {
+  [OPTION_LIST] = "-l",
+  [OPTION_SYNC] = "--sync",
+  [OPTION_ASK]  = "-a",
+};
+
+global const s8 *rcodes[] = {
   [RC_SUCCESS]               = "RC_SUCCESS",
   [RC_NULL]                  = "RC_NULL",
   [RC_ARGC_INSUFICIENT]      = "RC_ARGC_INSUFICIENT",
   [RC_ARGV1_NULL]            = "RC_ARGV1_NULL",
   [RC_ARGV_UNKNOWN]          = "RC_ARGV_UNKNOWN",
   [RC_PACKAGE_NULL]          = "RC_PACKAGE_NULL",
-  [RC_PACKAGEPATH_NULL]      = "RC_PACKAGEPATH_NULL",
   [RC_PACKAGE_UNKNOWN]       = "RC_PACKAGE_UNKNOWN",
   [RC_REPOSITORY_NULL]       = "RC_REPOSITORY_NULL",
   [RC_INSTRUCTIONS_NULL]     = "RC_INSTRUCTIONS_NULL",
@@ -77,8 +69,7 @@ global s8 *rcodes[] = {
   [RC_URL_UNKNOWN]           = "RC_URL_UNKNOWN",
   [RC_URL_UNKNOWN_SIZE]      = "RC_URL_UNKNOWN_SIZE",
   [RC_LIBGIT2_ERROR]         = "RC_LIBGIT2_ERROR",
-  [RC_CURL_ERROR]            = "RC_CURL_ERROR",
-  [RC_CURL_EMPTY_FILE]       = "RC_CURL_EMPTY_FILE",
+  [RC_HTTPS_ERROR]           = "RC_HTTPS_ERROR",
   [RC_UNTAR_ERROR]           = "RC_UNTAR_ERROR",
   [RC_BUILD_CMD_FAILED]      = "RC_BUILD_CMD_FAILED",
   [RC_BUFFER_OVERFLOW]       = "RC_BUFFER_OVERFLOW",
@@ -293,7 +284,6 @@ void help(void)
   return;
 }
 
-#include "https.c"
 #include "download.c"
 #include "clone.c"
 #include "untar.c"

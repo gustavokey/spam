@@ -7,7 +7,20 @@
 #ifndef _BETTER_C_H
 #define _BETTER_C_H
 
-// @Note gcc cuckery
+// @Note you'll likely want these three.
+#ifdef BETTER_C_ALL
+#  define BETTER_C_IMPLEMENTATION
+#  define BETTER_C_TYPES
+#  define BETTER_C_ASSERT
+#  define BETTER_C_ENABLE_COLORS
+#endif // BETTER_C_ALL
+
+
+/////////////////////////////////////////////////////
+//
+// @Workaround compiler specific stuff
+//
+// @Note gcc cuckery.
 #if __GNUC__
 #  ifndef _GNU_SOURCE
 #    define _GNU_SOURCE
@@ -17,13 +30,11 @@
 #  endif // _POSIX_C_SOURCE
 #endif // __GNUC__
 
-
-// @Note you'll likely want these three.
-#ifdef BETTER_C_ALL
-#  define BETTER_C_IMPLEMENTATION
-#  define BETTER_C_TYPES
-#  define BETTER_C_ASSERT
-#endif // BETTER_C_ALL
+#if !(__GNUC__ && __clang__)
+// @Note tcc hack.
+// @Feature actually implement this?
+extern inline void __popcountdi2(void) { return; }
+#endif // ! (__GNUC__ & __clang__)
 
 /////////////////////////////////////////////////////
 //
@@ -55,6 +66,12 @@
 #  endif // BETTER_C_ASSERT
 #  define MKDIR(p) mkdir(p, 0777)
 #  define CHDIR chdir
+#ifdef BETTER_C_NETWORK
+#endif // BETTER_C_NETWORK
+#  include <netinet/in.h>
+#  include <arpa/inet.h>
+#  include <sys/socket.h>
+#  include <netdb.h>
 #endif // WIN32 | UNIX
 
 /////////////////////////////////////////////////////
@@ -100,7 +117,7 @@ typedef uintptr_t uptr;
 
 /////////////////////////////////////////////////////
 //
-// @macros
+// +macros
 //
 #define asm __asm__
 #define interrupt(c) asm("int"#c)
@@ -109,7 +126,7 @@ typedef uintptr_t uptr;
 #define __btrC_syscall5(rc, reg0, reg1, reg2, reg3, reg4) \
 	 asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3), "r"(reg4): "rcx", "r11", "memory")
 
-#ifdef BETTER_C_ALL
+#ifdef BETTER_C_ENABLE_COLORS
 #  define ANSI_COLOR_RED     "\x1b[31m"
 #  define ANSI_COLOR_GREEN   "\x1b[32m"
 #  define ANSI_COLOR_YELLOW  "\x1b[33m"
@@ -117,6 +134,7 @@ typedef uintptr_t uptr;
 #  define ANSI_COLOR_MAGENTA "\x1b[35m"
 #  define ANSI_COLOR_CYAN    "\x1b[36m"
 #  define ANSI_COLOR_RESET   "\x1b[0m"
+#  define STRING_COLOR(s, c) ANSI_COLOR_##c s ANSI_COLOR_RESET
 #else
 #  define ANSI_COLOR_RED     ""
 #  define ANSI_COLOR_GREEN   ""
@@ -125,7 +143,8 @@ typedef uintptr_t uptr;
 #  define ANSI_COLOR_MAGENTA ""
 #  define ANSI_COLOR_CYAN    ""
 #  define ANSI_COLOR_RESET   ""
-#endif // BETTER_C_ALL
+#  define STRING_COLOR(s, c) s
+#endif // BETTER_C_DISABLE_COLORS
 
 #define BETTER_CTODO(s, ...)                                                           \
     do {                                                                               \
@@ -217,91 +236,97 @@ struct strnoext_options {
 };
 
 /////////////////////////////////////////////////////
-// @Note declarations.
 //
-// :math
+// -functions
+//
+// -math
 // 
-double   f64sing(double n);
-float    f32sign(float n);
-long int i64sign(long int n);
-int      i32sign(int n);
-int      i32abs(int n);
-void     i32swap(int *n, int *m);
-bool     i32pwr2(int n);
+extern inline double   f64sign(double n);
+extern inline float    f32sign(float n);
+extern inline long int i64sign(long int n);
+extern inline int      i32sign(int n);
+extern inline int      i32abs(int n);
+extern inline void     i32swap(int *n, int *m);
+extern inline bool     i32pwr2(int n);
 /////////////////////////////////////////////////////
 //
-// :string
+// -string
 //
-btrC_String  string_new(char *ptr);
-btrC_Strings strings_new(char *first, ...);
-char*        strfmt(char *text, ...);
-void         strfree(char *s);
-void         strsout(char **s);
-long int     strslen(char *const s[]);
-long int     strscount(char *const s[]);
-char*        _strnoext(char *s, struct strnoext_options opts);
-long int     strcindex(char *s, char c); // @Note Returns index of the first character occurrence.
-char*        _strreplace(s8 *s, s8 c, s8 r, struct strreplace_options opts);
-char**       strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done.
-void         strsfree(char **s);
-char*        strstostr(char **s); // @Note allocates memory! use free() or strfree() when done.
-char**       strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done.
-char*        str_search(char *haystack, char *needle, long long int size, char reverse); // TODO
+char*           strfmt(char *text, ...);
+extern inline void     strfree(char *s);
+extern inline void     strsout(char **s);
+extern inline long int strslen(char *const s[]);
+extern inline long int strscount(char *const s[]);
+extern inline char*    _strnoext(char *s, struct strnoext_options opts);
+extern inline long int strcindex(char *s, char c);
+extern inline char*    _strreplace(s8 *s, s8 c, s8 r, struct strreplace_options opts);
+extern inline char**   strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done.
+extern inline void     strsfree(char **s);
+extern inline char*    strstostr(char **s); // @Note allocates memory! use free() or strfree() when done.
+extern inline char**   strscatstrs(char **s0, char **s1); // @Note allocates memory! use strsfree() when done.
+//inline char*        str_search(char *haystack, char *needle, long long int size, char reverse); // @Feature implement string searching
 /////////////////////////////////////////////////////
 //
-// :fs
+// -fs
 //
-void            mkdir_check(char *dir);
-void            mkdirs(char **dirs);
-bool            changedir(char *dir);
-btrC_Rawbytes   file_bytes(char *path);  // @Note allocates memory! use free(*.data).
-btrC_String     file_string(char *path); // @Note allocates memory! use string_free().
-int             file_print(char *path);
-int             file_printhex(char *path);
-void            file_write(char *path, char *data); // @Warning deprecated
-long long int   file_create(char *path, long long int size, unsigned char *data);
-long long int   file_load_create(char *dst, btrC_Rawbytes *bytes, char *src);
-bool            file_copy(char *dst, char *src);
-bool            file_copy_many(char *base, char **srcs);
-long long int   file_append(char *path, long long int size, char *data);
-long long int   file_size(char *path);
+extern inline void            mkdir_check(char *dir);
+extern inline void            mkdirs(char **dirs);
+extern inline bool            changedir(char *dir);
+extern inline btrC_Rawbytes   file_bytes(char *path); // @Note allocates memory! use bytes_free().
+extern inline btrC_String     file_string(char *path); // @Note allocates memory! use string_free().
+extern inline int             file_print(char *path);
+extern inline int             file_printhex(char *path);
+extern inline void            file_write(char *path, char *data); // @Warning deprecated
+extern inline long long int   file_create(char *path, long long int size, unsigned char *data);
+extern inline long long int   file_load_create(char *dst, btrC_Rawbytes *bytes, char *src);
+extern inline bool            file_copy(char *dst, char *src);
+extern inline bool            file_copy_many(char *base, char **srcs);
+extern inline long long int   file_append(char *path, long long int size, char *data);
+extern inline long long int   file_size(char *path);
 /////////////////////////////////////////////////////
 //
-// :system
+// -system
 //
 #ifndef _WIN32
-void catenv(char *env, char *new);
-static __inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3);
-static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4);
+extern inline void catenv(char *env, char *new);
+extern inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3);
+extern inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4);
 #endif // _WIN32
 /////////////////////////////////////////////////////
 //
-// :nob.h
+// -nob.h
 //
-int cmd_run(char *cmd[]);
-int cmd_run_str(char *cmd);
+extern inline int cmd_run(char *cmd[]);
+extern inline int cmd_run_str(char *cmd);
 /////////////////////////////////////////////////////
 //
-// :misc
+// -misc
 //
-void vnfree(unsigned int n, ...);
+extern inline void vnfree(unsigned int n, ...);
 
 #ifdef BETTER_C_ASSERT
-  void __assert_fail(const char *expr, const char *file, int line, const char *func);
+extern inline void __assert_fail(const char *expr, const char *file, int line, const char *func);
 #endif
 
-#if !(__GNUC__ && __clang__)
-extern inline void __popcountdi2(void) { return; } // @Note tcc hack.
-                                                   // TODO: actually implement this?
-#endif // ! (__GNUC__ & __clang__)
+/////////////////////////////////////////////////////
+//
+// -network
+//
+#ifdef BETTER_C_NETWORK
+extern inline int           net_tcp_connect(char *ip, int port); // @Note returns file descriptor.
+extern inline long long int net_tcp_send(int sockfd, char *msg);
+extern inline int           net_resolve_hostname(char ip[], char *hostname);
+extern inline int           net_close(int sockfd);
+#endif // BETTER_C_NETWORK
 
 #ifdef BETTER_C_IMPLEMENTATION
 /////////////////////////////////////////////////////
-// @Note definitions.
 //
-// @math
+// +functions
 //
-double f64sign(double n)
+// +math
+//
+extern inline double f64sign(double n)
 {
   long int ln = 0;
 
@@ -310,7 +335,7 @@ double f64sign(double n)
   return (double) ((!!ln) | (ln >> 63)); 
 }
 
-float f32sign(float n)
+extern inline float f32sign(float n)
 {
   int in = 0;
 
@@ -319,24 +344,24 @@ float f32sign(float n)
   return (float) ((!!in) | (in >> 31));
 }
 
-long int i64sign(long int n)
+extern inline long int i64sign(long int n)
 {
   return ((!!n) | (n >> 63));
 }
 
-int i32sign(int n)
+extern inline int i32sign(int n)
 {
   return ((!!n) | (n >> 31));
 }
 
-int i32abs(int n)
+extern inline int i32abs(int n)
 {
   int const mask = (n >> sizeof(int)) * 8 - 1;
 
   return (n + mask) ^ mask;
 }
 
-void i32swap(int *n, int *m)
+extern inline void i32swap(int *n, int *m)
 {
   *n ^= (*m);
   *m ^= (*n);
@@ -345,22 +370,22 @@ void i32swap(int *n, int *m)
   return;
 }
 
-bool i32pwr2(int n)
+extern inline bool i32pwr2(int n)
 {
   return (n & (n - 1)) == 0;
 }
 /////////////////////////////////////////////////////
 //
-// @string
+// +string
 //
-btrC_String strnew(char *ptr)
+extern inline btrC_String strnew(char *ptr)
 {
   long long int length = strlen(ptr);
   btrC_String s = (btrC_String){ .ptr = ptr, .length = length};
   return s;
 }
 
-btrC_Strings strsnew(char *first, ...)
+extern inline btrC_Strings strsnew(char *first, ...)
 {
   btrC_Strings s = {0};
   btrC_String temp = {0};
@@ -386,7 +411,8 @@ btrC_Strings strsnew(char *first, ...)
   return s;
 }
 
-char *strfmt(char *text, ...) // @Note from raylib.
+// @Note from raylib.
+char *strfmt(char *text, ...)
 {
   static char buffers[BETTER_C_MAX_FMT_BUFFERS][BETTER_C_MAX_FMT_BUFFER] = { 0 };
   static int index = 0;
@@ -423,14 +449,14 @@ char *strfmt(char *text, ...) // @Note from raylib.
   return current;
 }
 
-void strfree(char *s)
+extern inline void strfree(char *s)
 {
   free(s);
 
   return;
 }
 
-void strsout(char **s)
+extern inline void strsout(char **s)
 {
   char **s_begin = NULL;
 
@@ -445,7 +471,7 @@ void strsout(char **s)
   return;
 }
 
-long int strslen(char *const s[])
+extern inline long int strslen(char *const s[])
 {
   long int i = 0;
   long int length = 0;
@@ -456,7 +482,7 @@ long int strslen(char *const s[])
   return length;
 }
 
-char* _strnoext(char *s, struct strnoext_options opts)
+extern inline char* _strnoext(char *s, struct strnoext_options opts)
 {
   char *ext = NULL;
   char *tmp = NULL;
@@ -492,7 +518,7 @@ char* _strnoext(char *s, struct strnoext_options opts)
   return ext;
 }
 
-long int strscount(char *const s[])
+extern inline long int strscount(char *const s[])
 {
   char * const*ptr = NULL;
   long int count = 0;
@@ -511,7 +537,7 @@ long int strscount(char *const s[])
   return count;
 }
 
-long int strcindex(char *s, char c)
+extern inline long int strcindex(char *s, char c)
 {
   char *s_begin = NULL;
 
@@ -532,7 +558,7 @@ long int strcindex(char *s, char c)
   return -1;
 }
 
-char* _strreplace(char *s, char c, char r, struct strreplace_options opts)
+extern inline char* _strreplace(char *s, char c, char r, struct strreplace_options opts)
 {
   char *end = NULL;
 
@@ -571,7 +597,7 @@ char* _strreplace(char *s, char c, char r, struct strreplace_options opts)
   return end;
 }
 
-char **strsplit(char *s, char c)
+extern inline char **strsplit(char *s, char c)
 {
   char *s_begin                 = NULL;
   char *s_nospace               = NULL;
@@ -632,7 +658,7 @@ char **strsplit(char *s, char c)
   return splits;
 }
 
-void strsfree(char **s)
+extern inline void strsfree(char **s)
 {
   char **s_begin = NULL;
 
@@ -650,7 +676,7 @@ void strsfree(char **s)
   return;
 }
 
-char *strstostr(char **s)
+extern inline char *strstostr(char **s)
 {
   long int length = 0;
   char **s_begin = NULL;
@@ -670,7 +696,7 @@ char *strstostr(char **s)
   return new;
 }
 
-char **strscatstrs(char **s0, char **s1)
+extern inline char **strscatstrs(char **s0, char **s1)
 {
   char **cs0      = NULL;
   char **cs1      = NULL;
@@ -711,9 +737,9 @@ char **strscatstrs(char **s0, char **s1)
 }
 /////////////////////////////////////////////////////
 //
-// @fs
+// +fs
 //
-void mkdir_check(char *dir)
+extern inline void mkdir_check(char *dir)
 {
   int rc = 0;
 
@@ -725,7 +751,7 @@ void mkdir_check(char *dir)
   return;
 }
 
-void mkdirs(char **dirs)
+extern inline void mkdirs(char **dirs)
 {
   for (int paths = 0; dirs[paths] != NULL; ++paths)
   {
@@ -749,7 +775,7 @@ void mkdirs(char **dirs)
   return;
 }
 
-bool changedir(char *dir)
+extern inline bool changedir(char *dir)
 {
   int rc = false;
 
@@ -763,7 +789,7 @@ bool changedir(char *dir)
   return (rc == 0);
 }
 
-btrC_Rawbytes file_bytes(char *path)
+extern inline btrC_Rawbytes file_bytes(char *path)
 {
   FILE *f;
   btrC_Rawbytes file = {0};
@@ -785,7 +811,7 @@ btrC_Rawbytes file_bytes(char *path)
   return file;
 }
 
-btrC_String file_string(char *path)
+extern inline btrC_String file_string(char *path)
 {
   FILE *f;
   btrC_String s = {0};
@@ -810,7 +836,7 @@ btrC_String file_string(char *path)
   return s;
 }
 
-int file_print(char *path)
+extern inline int file_print(char *path)
 {
   FILE *f = NULL;
   char c;
@@ -828,7 +854,7 @@ int file_print(char *path)
   return 0;
 }
 
-int file_printhex(char *path)
+extern inline int file_printhex(char *path)
 {
   btrC_Rawbytes bytes = {0};
   long long int i = 0;
@@ -859,7 +885,7 @@ int file_printhex(char *path)
   return 0;
 }
 
-void file_write(char *path, char *data)
+extern inline void file_write(char *path, char *data)
 {
   FILE *f = NULL;
 
@@ -870,7 +896,7 @@ void file_write(char *path, char *data)
   fclose(f);
 }
 
-long long int file_create(char *path, long long int size, unsigned char *data)
+extern inline long long int file_create(char *path, long long int size, unsigned char *data)
 {
   FILE *f = NULL;
   long long int bytes = 0;
@@ -888,7 +914,7 @@ long long int file_create(char *path, long long int size, unsigned char *data)
   return bytes;
 }
 
-long long int file_load_create(char *dst, btrC_Rawbytes *bytes, char *src)
+extern inline long long int file_load_create(char *dst, btrC_Rawbytes *bytes, char *src)
 {
   if (!src)
   { BETTER_CERROR("betterC", "(i8 *)null: Source is empty");
@@ -912,7 +938,7 @@ long long int file_load_create(char *dst, btrC_Rawbytes *bytes, char *src)
   return ( file_create(dst, bytes->size, bytes->data) );
 }
 
-bool file_copy(char *dst, char *src)
+extern inline bool file_copy(char *dst, char *src)
 {
   btrC_Rawbytes file = {0};
 
@@ -926,7 +952,7 @@ bool file_copy(char *dst, char *src)
   return true;
 }
 
-bool file_copy_many(char *base, char **srcs)
+extern inline bool file_copy_many(char *base, char **srcs)
 {
   char **files = NULL;
   char full[BETTER_C_PATH_BUFFER] = {0};
@@ -970,7 +996,7 @@ bool file_copy_many(char *base, char **srcs)
   return true;
 }
 
-long long int file_append(char *path, long long int size, char *data)
+extern inline long long int file_append(char *path, long long int size, char *data)
 {
   FILE *f = NULL;
   long long int bytes = 0;
@@ -984,7 +1010,7 @@ long long int file_append(char *path, long long int size, char *data)
   return bytes;
 }
 
-long long int file_size(char *path)
+extern inline long long int file_size(char *path)
 {
   FILE *f = fopen(path, "rb");
   long long int size = 0;
@@ -999,10 +1025,10 @@ long long int file_size(char *path)
 }
 /////////////////////////////////////////////////////
 //
-// @system
+// +system
 //
 #ifndef _WIN32
-void catenv(char *env, char *new)
+extern inline void catenv(char *env, char *new)
 {
   char *old = NULL;
   char *result = NULL;
@@ -1032,14 +1058,14 @@ void catenv(char *env, char *new)
   setenv(env, result, 1);
 }
 
-static __inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3)
+extern inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3)
 {
   unsigned long ret = 0;
   __btrC_syscall4(ret, reg0, reg1, reg2, reg3);
   return ret;
 }
 
-static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4)
+extern inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4)
 {
   unsigned long ret = 0;
   __btrC_syscall5(ret, reg0, reg1, reg2, reg3, reg4);
@@ -1048,9 +1074,9 @@ static __inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, l
 #endif // _WIN32
 /////////////////////////////////////////////////////
 //
-// @nob.h
+// +nob.h
 //
-int cmd_run(char *cmd[])
+extern inline int cmd_run(char *cmd[])
 {
 #ifdef _WIN32
   printf(__FILE__"::betterC:%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" Exec ", __LINE__);
@@ -1096,7 +1122,7 @@ int cmd_run(char *cmd[])
   int rc = 0;
   pid_t pid = 0;
 
-  printf(__FILE__"::betterC:%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" Exec ", __LINE__);
+  printf(__FILE__"::betterC:%d "  STRING_COLOR(">>", GREEN)  " Exec ", __LINE__);
   for (int i = 0; cmd[i] != NULL; ++i)
     printf("%s ", cmd[i]);
 
@@ -1124,8 +1150,24 @@ int cmd_run(char *cmd[])
 #endif // WIN32 | UNIX
 }
 
-#ifdef BETTER_C_ALL
-int cmd_run_str(char *cmd)
+extern inline int cmd_run2(char **s, char *cmd[]) // @Improvement better name
+{
+  char **arguments = NULL;
+  int rc = 0;
+
+  if (s == NULL && cmd == NULL)
+    return 1;
+
+  arguments = strscatstrs(cmd, s);
+
+  rc = cmd_run(arguments);
+
+  strsfree(arguments);
+
+  return rc;
+}
+
+extern inline int cmd_run_str(char *cmd)
 {
   bool skip                     = false;
   char *cmd_begin               = NULL;
@@ -1189,29 +1231,36 @@ int cmd_run_str(char *cmd)
   cmd_run(arguments);
   return 0;
 }
-#endif // BETTER_C_ALL
 
-int cmd_run2(char **s, char *cmd[]) // TODO: better name
+#ifndef _WIN32
+extern inline int cmd_run_daemon(char *cmd[])
 {
-  char **arguments = NULL;
   int rc = 0;
+  pid_t pid = 0;
 
-  if (s == NULL && cmd == NULL)
-    return 1;
+  printf(__FILE__"::betterC:%d " STRING_COLOR(">>", GREEN) " Daemon ", __LINE__);
+  for (int i = 0; cmd[i] != NULL; ++i)
+    printf("%s ", cmd[i]);
 
-  arguments = strscatstrs(cmd, s);
+  printf("\n");
 
-  rc = cmd_run(arguments);
+  pid = fork();
 
-  strsfree(arguments);
+  if (pid == 0)
+  {
+    if (execv(*cmd, cmd + 1) < 0)
+    { BETTER_CERROR("betterC", "Failed to start process!");
+      exit(1); }
+  }
 
-  return rc;
+  return 0;
 }
+#endif // _WIN32
 /////////////////////////////////////////////////////
 //
-// @misc
+// +misc
 //
-void vnfree(unsigned int n, ...)
+extern inline void vnfree(unsigned int n, ...)
 {
   va_list args;
   va_start(args, n);
@@ -1221,14 +1270,75 @@ void vnfree(unsigned int n, ...)
 }
 
 #ifdef BETTER_C_ASSERT
-void __assert_fail(const char *expr, const char *file, int line, const char *func)
+extern inline void __assert_fail(const char *expr, const char *file, int line, const char *func)
 {
   fprintf(stderr, "Assertion failed: %s (%s: %s: %d)\n", expr, file, func, line);
   abort();
 }
-#endif
+#endif //BETTER_C_ASSERT
+/////////////////////////////////////////////////////
+//
+// +network
+//
+#ifdef BETTER_C_NETWORK
+extern inline int net_tcp_connect(char *ip, int port)
+{
+  int sockfd = 0;
+  int rc = 0;
+  struct sockaddr_in server;
+
+  sockfd = socket(AF_INET, SOCK_STREAM, 0);
+  server.sin_family = AF_INET;
+  server.sin_addr.s_addr = inet_addr(ip);
+  server.sin_port = htons(port);
+
+  rc = connect(sockfd, (struct sockaddr *)&server, sizeof(server));
+
+  if (rc)
+    return -1;
+
+  return sockfd;
+}
+
+extern inline long long int net_tcp_send(int sockfd, char *msg)
+{
+  return send(sockfd, msg, sizeof(char) * strlen(msg), 0);
+}
+
+extern inline int net_resolve_hostname(char ip[], char *hostname)
+{
+  struct addrinfo hints     = {0};
+  struct addrinfo *servinfo = NULL;
+  struct addrinfo *p        = NULL;
+  struct sockaddr_in *h     = NULL;
+  int    rc                 = 0;
+
+  hints.ai_family = AF_INET;
+  hints.ai_socktype = SOCK_STREAM;
+
+  rc = getaddrinfo(hostname , "https", &hints, &servinfo);
+
+  if (rc) 
+    return 1;
+
+  for (p = servinfo; p != NULL; p = p->ai_next) 
+  {
+    h = (struct sockaddr_in *) p->ai_addr;
+    strcpy(ip, inet_ntoa(h->sin_addr));
+  }
+
+  freeaddrinfo(servinfo);
+
+  return 0;
+}
+
+extern inline int net_close(int sockfd)
+{
+  return close(sockfd);
+}
+#endif // BETTER_C_NETWORK
+
 #endif   // BETTER_C_IMPLEMENTATION
 #endif  // _BETTER_C_H
 
- // - Hello person reading this, I hope that you had a wonderful day || afternoon || night!
-//           - G.
+// - Hello person reading this :)

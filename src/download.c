@@ -100,7 +100,7 @@ intern inline bool download_url_find(s8 *instructions, s8 *pkg)
 
 inline RCode download_package(btrC_String instructions, btrC_String homepath, s8 *filepath, s8 *pkg, u8 *type)
 {
-  s32 rc      = 0;
+  RCode rc    = 0;
   s8 *pkgname = NULL;
   s8 *pURL    = NULL;
   s8 *pURLend = NULL;
@@ -151,6 +151,11 @@ inline RCode download_package(btrC_String instructions, btrC_String homepath, s8
                        //          ^ << x7
       memcpy(filepath + strlen(filepath), (pURLend - 7), sizeof(s8) * 8);
       rc = https_download(pURL, filepath);
+
+      if (rc < 0)
+        rc = RC_HTTPS_ERROR;
+      else
+        rc = RC_SUCCESS;
     } break;
     default:
     {
