@@ -7,26 +7,117 @@
 #ifndef _HTTPS_H_INCLUDE
 #define _HTTPS_H_INCLUDE
 
-// LINUX
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <netdb.h>
-// OPENSSL
 #include <openssl/ssl.h>
 #include <openssl/err.h>
 
+/////////////////////////////////////////////////////
+//
+// @Note betterC functions and macros
+//
+#ifndef _BETTER_C_H
+#include <unistd.h>
+#define ANSI_COLOR_RED     "\x1b[31m"
+#define ANSI_COLOR_GREEN   "\x1b[32m"
+#define ANSI_COLOR_YELLOW  "\x1b[33m"
+#define ANSI_COLOR_BLUE    "\x1b[34m"
+#define ANSI_COLOR_MAGENTA "\x1b[35m"
+#define ANSI_COLOR_CYAN    "\x1b[36m"
+#define ANSI_COLOR_RESET   "\x1b[0m"
+#define STRING_COLOR(s, c) ANSI_COLOR_##c s ANSI_COLOR_RESET
+#define BETTER_CLOG(s, ...)                                                            \
+    do {                                                                               \
+      printf("%s::"s":%d "ANSI_COLOR_GREEN">>"ANSI_COLOR_RESET" ", __FILE__, __LINE__);\
+      printf(__VA_ARGS__);                                                             \
+      printf("\n");                                                                    \
+    } while (0)
+
+#define BETTER_CERROR(s, ...)                                                                                           \
+    do {                                                                                                                \
+      printf("====[ "ANSI_COLOR_RED"ERROR"ANSI_COLOR_RESET" ]==================================================================================..." "\n");\
+      printf("%s::"s":%d "ANSI_COLOR_RED">>"ANSI_COLOR_RESET" ", __FILE__, __LINE__);                                                                     \
+      printf(__VA_ARGS__);                                                                                              \
+      printf("\n");                                                                                                     \
+      printf("===============================================================================================..." "\n");\
+    } while (0)
+
+struct strreplace_options {
+  char reverse;
+};
+#define strreplace(s, c, r, ...) _strreplace(s, c, r, (struct strreplace_options) { .reverse = -1, __VA_ARGS__ })
+extern inline char* _strreplace(char *s, char c, char r, struct strreplace_options opts)
+{
+  char *end = NULL;
+  if (s == NULL)
+  {
+    BETTER_CERROR("betterC", "(s8 *)null: invalid string");
+    return NULL;
+  }
+  if (opts.reverse < 0)
+  {
+    end = strchr(s, c);
+  }
+  else if (opts.reverse == 1)
+  {
+    end = strrchr(s, c);
+  }
+  else if (opts.reverse >= 0)
+  {
+    end = s;
+    end = strchr(s, opts.reverse);
+    while (*end != c && end != s)
+      --end;
+  }
+  if (end == NULL)
+  {
+    BETTER_CERROR("betterC", "(s8 *)null: '%c' not found", c);
+    return NULL;
+  }
+  *end = r;
+  return end;
+}
+extern inline void strconcat(char *dst, char *srcs[])
+{
+  char *end = NULL;
+  char **psrcs = NULL;
+  if (!(*srcs))
+    return;
+  psrcs = srcs;
+  while (*psrcs != NULL)
+  {
+    end = strchr(dst, '\0');
+    memcpy(dst + (end - dst), *psrcs, sizeof(unsigned char) * strlen(*psrcs));
+    ++psrcs;
+  }
+  return;
+}
+extern inline long int strcindex(char *s, char c)
+{
+  char *s_begin = NULL;
+  s_begin = s;
+  for (long int i = 0; *s != '\0'; ++i)
+  {
+    if (*s == c) 
+    {
+      s = s_begin;
+      return i;
+    }
+    ++s;
+  }
+  s = s_begin;
+  return -1;
+}
+#endif // _BETTER_C_H
+/////////////////////////////////////////////////////
+
 #define HOST_SIZE         526
 #define URLPATH_SIZE      1024
-#define REQUEST_SIZE      2048
-#define RESPONSE_SIZE     8192
+#define MESSAGE_SIZE      8192
 #define PORT              443
 #define CERTIFICATES_PATH "/etc/ssl/certs"
-
-#if !(intern && global)
-#  define intern static
-#  define global static
-#endif // intern : global
 
 enum EnumFileTypes {
   FILETYPE_IMAGE_PNG,
@@ -50,7 +141,7 @@ enum HTTPS_Errors {
   ERROR_HTTPS_SSL_CONNECTION = -7,
 };
 
-global const s8 *StringFileTypes[] = {
+static const char *StringFileTypes[] = {
   [FILETYPE_IMAGE_PNG]  = "FILETYPE_IMAGE_PNG",
   [FILETYPE_IMAGE_JPG]  = "FILETYPE_IMAGE_JPG",
   [FILETYPE_IMAGE_JPEG] = "FILETYPE_IMAGE_JPEG",
@@ -64,28 +155,28 @@ global const s8 *StringFileTypes[] = {
 //
 // -functions
 // 
-intern inline s8*  https_error_string_ssl(void);
-intern inline bool https_reconnect_over_ssl(s32 sockfd, SSL **ssl, SSL_CTX **ctx, s8 *host);
-intern inline s32  https_reconnect_over_tcp(s32 sockfd, s8 *ip, s32 port, struct sockaddr_in *server);
-intern inline s32  https_header_content_type(s8 response[]);
-intern inline s32  https_create_get_request(s8 request[], s8 host[], s8 urlpath[], s8 ip[]);
-intern inline bool https_connect_over_ssl(s32 sockfd, SSL **ssl, SSL_CTX **ctx, s8 *host);
-intern inline s32  https_connect_over_tcp(s8 *ip, s32 port, struct sockaddr_in *server);
-intern inline s32  https_resolve_hostname(s8 *hostname , s8 *ip);
-intern inline s32  https_split_url_into_host_urlpath(s8 *url, s8 host[], s8 urlpath[]);
-extern inline s32  https_download(s8 *url, s8 *path); // @Note returns filetype, you can use it like this: 'printf("Type of file downloaded: %s\n", StringFileTypes[ https_download() ])'
+static inline char*  https_error_string_ssl(void);
+static inline bool https_reconnect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host);
+static inline int  https_reconnect_over_tcp(int sockfd, char *ip, int port, struct sockaddr_in *server);
+static inline int  https_header_content_type(char response[]);
+static inline int  https_create_get_request(char request[], char host[], char urlpath[], char ip[]);
+static inline bool https_connect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host);
+static inline int  https_connect_over_tcp(char *ip, int port, struct sockaddr_in *server);
+static inline int  https_resolve_hostname(char *hostname , char *ip);
+static inline int  https_split_url_into_host_urlpath(char *url, char host[], char urlpath[]);
+extern inline int  https_download(char *url, char *path); // @Note returns filetype, you can use it like this: 'printf("Type of file downloaded: %s\n", StringFileTypes[ https_download() ])'
 
 #ifdef HTTPS_IMPLEMENTATION
 /////////////////////////////////////////////////////
 //
 // +functions
 // 
-intern inline s8 *https_error_string_ssl(void)
+static inline char *https_error_string_ssl(void)
 {
   return ERR_error_string(ERR_get_error(), NULL);
 }
 
-intern inline bool https_reconnect_over_ssl(s32 sockfd, SSL **ssl, SSL_CTX **ctx, s8 *host)
+static inline bool https_reconnect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host)
 {
   SSL_set_shutdown(*ssl, SSL_RECEIVED_SHUTDOWN | SSL_SENT_SHUTDOWN);
   SSL_shutdown(*ssl);
@@ -98,16 +189,16 @@ intern inline bool https_reconnect_over_ssl(s32 sockfd, SSL **ssl, SSL_CTX **ctx
   return https_connect_over_ssl(sockfd, ssl, ctx, host);
 }
 
-intern inline s32 https_reconnect_over_tcp(s32 sockfd, s8 *ip, s32 port, struct sockaddr_in *server)
+static inline int https_reconnect_over_tcp(int sockfd, char *ip, int port, struct sockaddr_in *server)
 {
   close(sockfd);
 
   return https_connect_over_tcp(ip, port, server);
 }
 
-intern inline bool https_connect_over_ssl(s32 sockfd, SSL **ssl, SSL_CTX **ctx, s8 *host)
+static inline bool https_connect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host)
 {
-  s32 rc = 0;
+  int rc = 0;
 
   OpenSSL_add_all_algorithms();
   SSL_load_error_strings();
@@ -163,10 +254,10 @@ intern inline bool https_connect_over_ssl(s32 sockfd, SSL **ssl, SSL_CTX **ctx, 
   return true;
 }
 
-intern inline s32 https_connect_over_tcp(s8 *ip, s32 port, struct sockaddr_in *server)
+static inline int https_connect_over_tcp(char *ip, int port, struct sockaddr_in *server)
 {
-  s32 sockfd = 0;
-  s32 rc = 0;
+  int sockfd = 0;
+  int rc = 0;
 
   sockfd = socket(AF_INET, SOCK_STREAM, 0);
   server->sin_family = AF_INET;
@@ -180,11 +271,11 @@ intern inline s32 https_connect_over_tcp(s8 *ip, s32 port, struct sockaddr_in *s
   return sockfd;
 }
 
-intern inline s32 https_header_content_type(s8 response[])
+static inline int https_header_content_type(char response[])
 {
-  s8 *ptype = NULL;
+  char *ptype = NULL;
 
-  ptype = (s8*)((u64)strstr(response, "Content-Type: ") | (u64)strstr(response, "content-type: "));
+  ptype = (char*)((unsigned long int)strstr(response, "Content-Type: ") | (unsigned long int)strstr(response, "content-type: "));
 
   if (!ptype)
     return FILETYPE_UNKNOW;
@@ -217,37 +308,26 @@ intern inline s32 https_header_content_type(s8 response[])
   return FILETYPE_UNKNOW;
 }
 
-intern inline s32 https_create_get_request(s8 request[], s8 host[], s8 urlpath[], s8 ip[])
+static inline int https_create_get_request(char request[], char host[], char urlpath[], char ip[])
 {
-
-  // @Improvement build string like a normal person.
-  strcpy(request, "GET ");
-  strcat(request, urlpath);
-  strcat(request, " HTTP/1.0");
-  strcat(request, "\r\n");
-  strcat(request, "Host: ");
-  strcat(request, host);
-  strcat(request, "\r\n");
-  strcat(request, "Address: ");
-  strcat(request, ip);
-  strcat(request, "\r\n");
-  strcat(request, "User-Agent: curl/8.15.0");
-  strcat(request, "\r\n");
-  strcat(request, "Accept: */*");
-  strcat(request, "\r\n");
-  strcat(request, "\r\n");
+  strconcat(request, (char *[]) { "GET ", urlpath, " HTTP/1.0\r\n", NULL });
+  strconcat(request, (char *[]) { "Host: ", host, "\r\n", NULL });
+  strconcat(request, (char *[]) { "Address: ", ip, "\r\n", NULL });
+  strconcat(request, (char *[]) { "User-Agent: ", "Mozilla/5.0 (Windows NT 100; Win4; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.7103.48 Safari/537.36\r\n", NULL });
+  strconcat(request, (char *[]) { "Accept: */*\r\n", NULL });
+  strconcat(request, (char *[]) { "\r\n", NULL });
 
   return 0;
 }
 
 // @Note source: https://www.binarytides.com/hostname-to-ip-address-c-sockets-linux/
-intern inline s32 https_resolve_hostname(s8 *hostname , s8 *ip)
+static inline int https_resolve_hostname(char *hostname , char *ip)
 {
   struct addrinfo hints     = {0};
   struct addrinfo *servinfo = NULL;
   struct addrinfo *p        = NULL;
   struct sockaddr_in *h     = NULL;
-  s32    rc                 = 0;
+  int    rc                 = 0;
 
   memset(&hints, 0, sizeof hints);
   hints.ai_family = AF_INET;
@@ -271,10 +351,10 @@ intern inline s32 https_resolve_hostname(s8 *hostname , s8 *ip)
   return 0;
 }
 
-intern inline s32 https_split_url_into_host_urlpath(s8 *url, s8 host[], s8 urlpath[])
+static inline int https_split_url_into_host_urlpath(char *url, char host[], char urlpath[])
 {
-  s8 *host_begin    = NULL;
-  s8 *urlpath_begin = NULL;
+  char *host_begin    = NULL;
+  char *urlpath_begin = NULL;
 
   host_begin = url + 8;
   strncpy( host, host_begin, strcindex(host_begin, '/') );
@@ -284,30 +364,29 @@ intern inline s32 https_split_url_into_host_urlpath(s8 *url, s8 host[], s8 urlpa
   if (!urlpath_begin)
     return 1;
 
-  memcpy( urlpath, urlpath_begin, sizeof(s8) * strlen(urlpath_begin) );
+  memcpy( urlpath, urlpath_begin, sizeof(char) * strlen(urlpath_begin) );
 
   return 0;
 }
 
-extern inline s32 https_download(s8 *url, s8 *path)
+extern inline int https_download(char *url, char *path)
 {
-  struct sockaddr_in server        = {0};
-  SSL_CTX* ctx                     = NULL;
-  SSL*     ssl                     = NULL;
-  s32      rc                      = 0;
-  s32      sockfd                  = 0;
-  s32      filetype                = 0;
-  s64      response_length         = 0;
-  s64      bytes                   = 0;
-  s64      bytes_total             = 0;
-  s64      i                       = 0;
-  s8       ip[16]                  = {0};
-  s8       request[REQUEST_SIZE]   = {0};
-  s8       response[RESPONSE_SIZE] = {0};
-  s8       host[HOST_SIZE]         = {0};
-  s8       urlpath[URLPATH_SIZE]   = {0};
-  s8*      redirect                = NULL;
-  FILE*    f                       = NULL;
+  struct sockaddr_in server      = {0};
+  SSL_CTX* ctx                   = NULL;
+  SSL*     ssl                   = NULL;
+  int      rc                    = 0;
+  int      sockfd                = 0;
+  int      filetype              = 0;
+  long int response_length       = 0;
+  long int bytes                 = 0;
+  long int bytes_total           = 0;
+  long int i                     = 0;
+  char     ip[16]                = {0};
+  char     message[MESSAGE_SIZE] = {0}; // @Note one buffer to send and receive
+  char     host[HOST_SIZE]       = {0};
+  char     urlpath[URLPATH_SIZE] = {0};
+  char*    redirect              = NULL;
+  FILE*    f                     = NULL;
 
   if (!url || !path)
     return ERROR_HTTPS_ARGS;
@@ -377,11 +456,11 @@ extern inline s32 https_download(s8 *url, s8 *path)
   //
   // @Note request.
   //
-  https_create_get_request(request, host, urlpath, ip);
+  https_create_get_request(message, host, urlpath, ip);
 
   BETTER_CLOG("https", "Attempting to send request header");
 
-  rc = SSL_write(ssl, request, strlen(request));
+  rc = SSL_write(ssl, message, strlen(message));
   if (!rc)
   {
     BETTER_CERROR("https", "Failed: SSL_write() "ANSI_COLOR_RED">>"ANSI_COLOR_RESET" %s", https_error_string_ssl());
@@ -390,7 +469,7 @@ extern inline s32 https_download(s8 *url, s8 *path)
 
   BETTER_CLOG("https", "Sended Request:");
 
-  fwrite(request, strlen(request), sizeof(u8), stdout);
+  fwrite(message, strlen(message), sizeof(unsigned char), stdout);
 
   /////////////////////////////////////////////////////
   //
@@ -398,41 +477,41 @@ extern inline s32 https_download(s8 *url, s8 *path)
   //
   while ( true )
   {
-    response_length = SSL_read(ssl, (response + i), sizeof(u8) * 1);
+    response_length = SSL_read(ssl, (message + i), sizeof(unsigned char) * 1);
 
     bytes += response_length;
 
-    if (bytes >= RESPONSE_SIZE)
+    if (bytes >= MESSAGE_SIZE)
     {
-      BETTER_CERROR("https", "(s8 [%d])response: stack overflow: bytes >= sizeof(response)", RESPONSE_SIZE);
-      rc = -1;
+      BETTER_CERROR("https", "(s8 [%d])message: stack overflow: bytes >= sizeof(message)", MESSAGE_SIZE);
+      rc = ERROR_HTTPS_MEMORY;
       goto _defer;
     }
 
     if (response_length < 0)
     {
       BETTER_CERROR("https", "Failed: SSL_read() "ANSI_COLOR_RED">>"ANSI_COLOR_RESET" %s", https_error_string_ssl());
-      rc = -11;
+      rc = ERROR_HTTPS_SSL_CONNECTION;
       goto _defer;
     }
 
-    if (*(response + i) == '\n')
+    if (*(message + i) == '\n')
     {
       // @Note handle redirection.
       // @Improvement make this bulletproof.
-      if ( *(response + i - 1) == '\r' &&
-           *(response + i - 2) == '\n' &&
-           *(response + i - 3) == '\r' )
+      if ( *(message + i - 1) == '\r' &&
+           *(message + i - 2) == '\n' &&
+           *(message + i - 3) == '\r' )
       {
         BETTER_CLOG("https", "Received Response:");
 
-        fwrite(response, strlen(response), sizeof(u8), stdout);
+        fwrite(message, strlen(message), sizeof(unsigned char), stdout);
 
-        redirect = strchr(response, ' ') + 1;
+        redirect = strchr(message, ' ') + 1;
         if ( *(redirect + 0) == '3' &&
              *(redirect + 1) == '0' )
         {
-          redirect = (char *)((u64)strstr(redirect, "Location: https://") | (u64)strstr(redirect, "location: https://")) + 10;
+          redirect = (char *)((unsigned long int)strstr(redirect, "Location: https://") | (unsigned long int)strstr(redirect, "location: https://")) + 10;
 
           memset(host, 0, HOST_SIZE);
           memset(urlpath, 0, URLPATH_SIZE);
@@ -473,15 +552,14 @@ extern inline s32 https_download(s8 *url, s8 *path)
             goto _defer;
           }
 
-          memset(request, 0, REQUEST_SIZE);
-          memset(response, 0, RESPONSE_SIZE);
+          memset(message, 0, MESSAGE_SIZE);
 
-          https_create_get_request(request, host, urlpath, ip);
-          SSL_write(ssl, request, strlen(request));
+          https_create_get_request(message, host, urlpath, ip);
+          SSL_write(ssl, message, strlen(message));
 
           BETTER_CLOG("https", "Sended Request:");
 
-          fwrite(request, strlen(request), sizeof(u8), stdout);
+          fwrite(message, strlen(message), sizeof(unsigned char), stdout);
 
           i = -1;
           bytes = 0;
@@ -494,23 +572,23 @@ extern inline s32 https_download(s8 *url, s8 *path)
     ++i;
   }
 
-  filetype = https_header_content_type(response);
+  filetype = https_header_content_type(message);
 
-  memset(response, 0, RESPONSE_SIZE);
+  memset(message, 0, MESSAGE_SIZE);
   bytes = 0;
 
   /////////////////////////////////////////////////////
   //
   // @Note response (body).
   // 
-  while ( (bytes = SSL_read(ssl, response, sizeof(u8) * 1)) > 0 )
+  while ( (bytes = SSL_read(ssl, message, sizeof(unsigned char) * 1024)) > 0 )
   {
-    fwrite(response, bytes, sizeof(u8), f);
+    fwrite(message, bytes, sizeof(unsigned char), f);
     bytes_total += bytes;
   }
 
   BETTER_CLOG("https", "File Path: %s", path);
-  BETTER_CLOG("https", "File Size: %.2lf MiB", ( ((f64)bytes_total) / (1024.0f * 1024.0f) ));
+  BETTER_CLOG("https", "File Size: %.2lf MiB", ( ((double)bytes_total) / (1024.0f * 1024.0f) ));
 
   fclose(f);
 

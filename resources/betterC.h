@@ -78,13 +78,13 @@ extern inline void __popcountdi2(void) { return; }
 //
 // :types
 //
-#ifdef BETTER_C_TYPES
 #ifndef _STDBOOL_H
 #define _STDBOOL_H
 #  define bool _Bool
 #  define true 1
 #  define false 0
 #endif // _STDBOOL_H
+#ifdef BETTER_C_TYPES
 typedef int64_t s64;
 typedef int32_t s32;
 typedef int16_t s16;
@@ -259,7 +259,8 @@ extern inline long int strslen(char *const s[]);
 extern inline long int strscount(char *const s[]);
 extern inline char*    _strnoext(char *s, struct strnoext_options opts);
 extern inline long int strcindex(char *s, char c);
-extern inline char*    _strreplace(s8 *s, s8 c, s8 r, struct strreplace_options opts);
+extern inline char*    _strreplace(char *s, char c, char r, struct strreplace_options opts);
+extern inline void     strconcat(char *dst, char *srcs[]);
 extern inline char**   strsplit(char *s, char c); // @Note allocates memory! use strsfree() when done.
 extern inline void     strsfree(char **s);
 extern inline char*    strstostr(char **s); // @Note allocates memory! use free() or strfree() when done.
@@ -489,7 +490,7 @@ extern inline char* _strnoext(char *s, struct strnoext_options opts)
 
   if (s == NULL)
   {
-    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
+    BETTER_CERROR("betterC", "(s8 *)null: invalid string");
     return NULL;
   }
 
@@ -501,7 +502,7 @@ extern inline char* _strnoext(char *s, struct strnoext_options opts)
 
     if (!ext)
     {
-      BETTER_CERROR("betterC", "(i8 *)null: '.' not found");
+      BETTER_CERROR("betterC", "(s8 *)null: '.' not found");
       return NULL;
     }
 
@@ -564,7 +565,7 @@ extern inline char* _strreplace(char *s, char c, char r, struct strreplace_optio
 
   if (s == NULL)
   {
-    BETTER_CERROR("betterC", "(i8 *)null: invalid string");
+    BETTER_CERROR("betterC", "(s8 *)null: invalid string");
     return NULL;
   }
 
@@ -588,13 +589,33 @@ extern inline char* _strreplace(char *s, char c, char r, struct strreplace_optio
 
   if (end == NULL)
   {
-    BETTER_CERROR("betterC", "(i8 *)null: '%c' not found", c);
+    BETTER_CERROR("betterC", "(s8 *)null: '%c' not found", c);
     return NULL;
   }
 
   *end = r;
 
   return end;
+}
+
+extern inline void strconcat(char *dst, char *srcs[])
+{
+  char *end = NULL;
+  char **psrcs = NULL;
+
+  if (!(*srcs))
+    return;
+
+  psrcs = srcs;
+
+  while (*psrcs != NULL)
+  {
+    end = strchr(dst, '\0');
+    memcpy(dst + (end - dst), *psrcs, sizeof(char) * strlen(*psrcs));
+    ++psrcs;
+  }
+
+  return;
 }
 
 extern inline char **strsplit(char *s, char c)
@@ -844,7 +865,7 @@ extern inline int file_print(char *path)
   f = fopen(path, "r");
 
   if (f == NULL)
-  { BETTER_CERROR("betterC", "(i8 *)null: empty path");
+  { BETTER_CERROR("betterC", "(s8 *)null: empty path");
     return 1; }
 
   while ((c = fgetc(f)) != EOF)
@@ -860,7 +881,7 @@ extern inline int file_printhex(char *path)
   long long int i = 0;
 
   if (path == NULL)
-  { BETTER_CERROR("betterC", "(i8 *)null: empty path");
+  { BETTER_CERROR("betterC", "(s8 *)null: empty path");
     return 1; }
 
   bytes = file_bytes(path);
@@ -917,11 +938,11 @@ extern inline long long int file_create(char *path, long long int size, unsigned
 extern inline long long int file_load_create(char *dst, btrC_Rawbytes *bytes, char *src)
 {
   if (!src)
-  { BETTER_CERROR("betterC", "(i8 *)null: Source is empty");
+  { BETTER_CERROR("betterC", "(s8 *)null: Source is empty");
     return -1; }
 
   if (!dst)
-  { BETTER_CERROR("betterC", "(i8 *)null: Destination is empty");
+  { BETTER_CERROR("betterC", "(s8 *)null: Destination is empty");
     return -1; }
 
   if (bytes->data)
