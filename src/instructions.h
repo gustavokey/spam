@@ -49,8 +49,8 @@
 
 #define PACKAGE_ZLIB() \
   "^dev-libs/zlib https://github.com/madler/zlib.git" \
-  "+build" \
-  ">> /usr/bin/cmake cmake -S . -B build -D CMAKE_EXE_LINKER_FLAGS=-static -D CMAKE_SHARED_LINKER_FLAGS=-static"
+  ">> /bin/sh sh -c ./configure" \
+  ">> /usr/bin/make make -j12"
 
 #define PACKAGE_XZ_UTILS() \
   "^dev-libs/xz-utils https://github.com/tukaani-project/xz/releases/download/v5.8.1/xz-5.8.1.tar.gz" \

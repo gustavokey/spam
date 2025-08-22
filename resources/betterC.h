@@ -315,7 +315,9 @@ extern inline void __assert_fail(const char *expr, const char *file, int line, c
 //
 #ifdef BETTER_C_NETWORK
 extern inline int           net_tcp_connect(char *ip, int port); // @Note returns file descriptor.
-extern inline long long int net_tcp_send(int sockfd, char *msg);
+extern inline long long int net_tcp_send(int sockfd, char *msg, long int size);
+extern inline long long int net_tcp_recv(int sockfd, char *msg, long int size);
+static inline bool          net_split_host_path(char *url, char host[], char urlpath[]);
 extern inline int           net_resolve_hostname(char ip[], char *hostname);
 extern inline int           net_close(int sockfd);
 #endif // BETTER_C_NETWORK
@@ -1321,9 +1323,35 @@ extern inline int net_tcp_connect(char *ip, int port)
   return sockfd;
 }
 
-extern inline long long int net_tcp_send(int sockfd, char *msg)
+extern inline long long int net_tcp_send(int sockfd, char *msg, long int size)
 {
-  return send(sockfd, msg, sizeof(char) * strlen(msg), 0);
+  return send(sockfd, msg, size, 0);
+}
+
+extern inline long long int net_tcp_recv(int sockfd, char *msg, long int size)
+{
+  return recv(sockfd, msg, size, 0);
+}
+
+static inline int net_split_host_path(char *url, char host[], char urlpath[])
+{
+  char *host_begin    = NULL;
+  char *urlpath_begin = NULL;
+
+  if (!url)
+    return false;
+
+  host_begin = url + 8;
+  strncpy( host, host_begin, strcindex(host_begin, '/') );
+
+  urlpath_begin = strchr(host_begin, '/');
+
+  if (!urlpath_begin)
+    return false;
+
+  memcpy( urlpath, urlpath_begin, sizeof(char) * strlen(urlpath_begin) );
+
+  return true;
 }
 
 extern inline int net_resolve_hostname(char ip[], char *hostname)
@@ -1337,7 +1365,7 @@ extern inline int net_resolve_hostname(char ip[], char *hostname)
   hints.ai_family = AF_INET;
   hints.ai_socktype = SOCK_STREAM;
 
-  rc = getaddrinfo(hostname , "https", &hints, &servinfo);
+  rc = getaddrinfo(hostname , "http", &hints, &servinfo);
 
   if (rc) 
     return 1;

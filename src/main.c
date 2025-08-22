@@ -134,7 +134,7 @@ s32 main(s32 argc, s8 **argv)
 
     case OPTION_SYNC: {
       pathbase = fmt("%s/"SPAM_PATH, getenv("HOME"));
-      file_copy_many(pathbase, (s8 *[]){ "src/instructions.h", NULL });
+      file_copy_many(pathbase, (s8 *[]) { "src/instructions.h", NULL });
     } break;
 
     case OPTION_ASK: {

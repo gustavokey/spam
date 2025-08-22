@@ -310,12 +310,14 @@ static inline int https_header_content_type(char response[])
 
 static inline int https_create_get_request(char request[], char host[], char urlpath[], char ip[])
 {
-  strconcat(request, (char *[]) { "GET ", urlpath, " HTTP/1.0\r\n", NULL });
-  strconcat(request, (char *[]) { "Host: ", host, "\r\n", NULL });
-  strconcat(request, (char *[]) { "Address: ", ip, "\r\n", NULL });
-  strconcat(request, (char *[]) { "User-Agent: ", "Mozilla/5.0 (Windows NT 100; Win4; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.7103.48 Safari/537.36\r\n", NULL });
-  strconcat(request, (char *[]) { "Accept: */*\r\n", NULL });
-  strconcat(request, (char *[]) { "\r\n", NULL });
+  strconcat(request, 
+            (char *[]) { "GET ", urlpath, " HTTP/1.0\r\n",
+                         "Host: ", host, "\r\n",
+                         "Address: ", ip, "\r\n",
+                         "User-Agent: Mozilla/5.0 (Windows NT 100; Win4; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.7103.48 Safari/537.36\r\n",
+                         "Accept: */*\r\n",
+                         "\r\n",
+                         NULL });
 
   return 0;
 }
