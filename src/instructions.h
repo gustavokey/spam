@@ -36,12 +36,6 @@
   ">> /bin/sh sh -c ./configure" \
   ">> /usr/bin/make make -j12"
 
-#define PACKAGE_LIBTORRENT() \
-  "^dev-libs/libtorrent https://github.com/arvidn/libtorrent.git" \
-  "@build" \
-  ">> /usr/bin/cmake cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=14 -G Ninja .. -Dstatic_runtime=ON -DBUILD_SHARED_LIBS=OFF" \
-  ">> /usr/bin/ninja ninja"
-
 #define PACKAGE_QEMU() \
   "^dev-system/qemu https://download.qemu.org/qemu-10.1.0-rc1.tar.xz" \
   ">> /bin/sh sh -c ./configure" \

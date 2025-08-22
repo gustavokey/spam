@@ -157,11 +157,11 @@ static const char *StringFileTypes[] = {
 // 
 static inline char*  https_error_string_ssl(void);
 static inline bool https_reconnect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host);
-static inline int  https_reconnect_over_tcp(int sockfd, char *ip, int port, struct sockaddr_in *server);
+static inline int  https_reconnect_over_tcp(int sockfd, char *ip, int port);
 static inline int  https_header_content_type(char response[]);
 static inline int  https_create_get_request(char request[], char host[], char urlpath[], char ip[]);
 static inline bool https_connect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host);
-static inline int  https_connect_over_tcp(char *ip, int port, struct sockaddr_in *server);
+static inline int  https_connect_over_tcp(char *ip, int port);
 static inline int  https_resolve_hostname(char *hostname , char *ip);
 static inline int  https_split_url_into_host_urlpath(char *url, char host[], char urlpath[]);
 extern inline int  https_download(char *url, char *path); // @Note returns filetype, you can use it like this: 'printf("Type of file downloaded: %s\n", StringFileTypes[ https_download() ])'
@@ -189,11 +189,11 @@ static inline bool https_reconnect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx
   return https_connect_over_ssl(sockfd, ssl, ctx, host);
 }
 
-static inline int https_reconnect_over_tcp(int sockfd, char *ip, int port, struct sockaddr_in *server)
+static inline int https_reconnect_over_tcp(int sockfd, char *ip, int port)
 {
   close(sockfd);
 
-  return https_connect_over_tcp(ip, port, server);
+  return https_connect_over_tcp(ip, port);
 }
 
 static inline bool https_connect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host)
@@ -254,17 +254,18 @@ static inline bool https_connect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, 
   return true;
 }
 
-static inline int https_connect_over_tcp(char *ip, int port, struct sockaddr_in *server)
+static inline int https_connect_over_tcp(char *ip, int port)
 {
+  struct sockaddr_in server = {0};
   int sockfd = 0;
   int rc = 0;
 
   sockfd = socket(AF_INET, SOCK_STREAM, 0);
-  server->sin_family = AF_INET;
-  server->sin_addr.s_addr = inet_addr(ip);
-  server->sin_port = htons(port);
+  server.sin_family = AF_INET;
+  server.sin_addr.s_addr = inet_addr(ip);
+  server.sin_port = htons(port);
 
-  rc = connect(sockfd, (struct sockaddr *)server, sizeof(*server));
+  rc = connect(sockfd, (struct sockaddr *)&server, sizeof(server));
 
   if (rc) return -1;
 
@@ -373,7 +374,6 @@ static inline int https_split_url_into_host_urlpath(char *url, char host[], char
 
 extern inline int https_download(char *url, char *path)
 {
-  struct sockaddr_in server      = {0};
   SSL_CTX* ctx                   = NULL;
   SSL*     ssl                   = NULL;
   int      rc                    = 0;
@@ -432,7 +432,7 @@ extern inline int https_download(char *url, char *path)
   //
   BETTER_CLOG("https", "Connecting to tcp server...");
 
-  sockfd = https_connect_over_tcp(ip, PORT, &server);
+  sockfd = https_connect_over_tcp(ip, PORT);
 
   if (sockfd < 0)
   {
@@ -535,7 +535,7 @@ extern inline int https_download(char *url, char *path)
 
           BETTER_CLOG("https", "Reconnecting to tcp server");
 
-          sockfd = https_reconnect_over_tcp(sockfd, ip, PORT, &server);
+          sockfd = https_reconnect_over_tcp(sockfd, ip, PORT);
 
           if (sockfd < 0)
           {
