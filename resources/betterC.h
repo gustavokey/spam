@@ -11,7 +11,6 @@
 #ifdef BETTER_C_ALL
 #  define BETTER_C_IMPLEMENTATION
 #  define BETTER_C_TYPES
-#  define BETTER_C_ASSERT
 #  define BETTER_C_ENABLE_COLORS
 #endif // BETTER_C_ALL
 
@@ -45,7 +44,16 @@ extern inline void __popcountdi2(void) { return; }
 #include <string.h>
 #include <stdarg.h>
 #include <stdint.h>
+
+#ifdef BETTER_C_ASSERT
+#  define assert(x) ((void)((x) || (__assert_fail(#x, __FILE__, __LINE__, __func__),0)))
+#else
+#  include <assert.h>
+#endif // BETTER_C_ASSERT
+
 #ifdef _WIN32
+#  define  MKDIR(p) _mkdir(p)
+#  define  CHDIR _chdir
 #  define  WIN32_LEAN_AND_MEAN
 #  define  _WINUSER_
 #  define  _WINGDI_
@@ -53,25 +61,20 @@ extern inline void __popcountdi2(void) { return; }
 #  define  _WINCON_
 #  include <windows.h>
 #  include <direct.h>
-#  define  MKDIR(p) _mkdir(p)
-#  define  CHDIR _chdir
 #else
+#  define MKDIR(p) mkdir(p, 0777)
+#  define CHDIR chdir
 #  include <unistd.h>
 #  include <alloca.h>
 #  include <fcntl.h>
 #  include <sys/wait.h>
 #  include <sys/stat.h>
-#  ifndef BETTER_C_ASSERT
-#    include <assert.h>
-#  endif // BETTER_C_ASSERT
-#  define MKDIR(p) mkdir(p, 0777)
-#  define CHDIR chdir
-#ifdef BETTER_C_NETWORK
-#endif // BETTER_C_NETWORK
-#  include <netinet/in.h>
-#  include <arpa/inet.h>
-#  include <sys/socket.h>
-#  include <netdb.h>
+#  ifdef BETTER_C_NETWORK
+#    include <netinet/in.h>
+#    include <arpa/inet.h>
+#    include <sys/socket.h>
+#    include <netdb.h>
+#  endif // BETTER_C_NETWORK
 #endif // WIN32 | UNIX
 
 /////////////////////////////////////////////////////
@@ -125,6 +128,8 @@ typedef uintptr_t uptr;
   asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3) : "rcx", "r11", "memory")
 #define __btrC_syscall5(rc, reg0, reg1, reg2, reg3, reg4) \
 	 asm __volatile__ ("syscall" : "=a"(rc) : "a"(reg0), "D"(reg1), "S"(reg2), "d"(reg3), "r"(reg4): "rcx", "r11", "memory")
+
+#define KB(size) 1024 * size
 
 #ifdef BETTER_C_ENABLE_COLORS
 #  define ANSI_COLOR_RED     "\x1b[31m"
@@ -201,9 +206,6 @@ typedef uintptr_t uptr;
 #define bytes_free(s)   free((void *)s.data)
 #define string_free(s)  free((void *)(s).ptr)
 #define strings_free(s) free((s).items)
-#ifdef BETTER_C_ASSERT
-#  define assert(x) ((void)((x) || (__assert_fail(#x, __FILE__, __LINE__, __func__),0)))
-#endif
 
 // @Note source: https://www.youtube.com/watch?v=VdmeoMZjIgs
 // @Note source: https://x.com/vkrajacic/status/1749816169736073295
@@ -243,16 +245,17 @@ struct strnoext_options {
 // 
 extern inline double   f64sign(double n);
 extern inline float    f32sign(float n);
-extern inline long int i64sign(long int n);
-extern inline int      i32sign(int n);
-extern inline int      i32abs(int n);
-extern inline void     i32swap(int *n, int *m);
-extern inline bool     i32pwr2(int n);
+extern inline float    f32abs(float n);
+extern inline long int s64sign(long int n);
+extern inline int      s32sign(int n);
+extern inline int      s32abs(int n);
+extern inline void     s32swap(int *n, int *m);
+extern inline bool     s32pwr2(int n);
 /////////////////////////////////////////////////////
 //
 // -string
 //
-char*           strfmt(char *text, ...);
+extern inline char*    strfmt(char *text, ...);
 extern inline void     strfree(char *s);
 extern inline void     strsout(char **s);
 extern inline long int strslen(char *const s[]);
@@ -270,28 +273,26 @@ extern inline char**   strscatstrs(char **s0, char **s1); // @Note allocates mem
 //
 // -fs
 //
-extern inline void            mkdir_check(char *dir);
-extern inline void            mkdirs(char **dirs);
-extern inline bool            changedir(char *dir);
-extern inline btrC_Rawbytes   file_bytes(char *path); // @Note allocates memory! use bytes_free().
-extern inline btrC_String     file_string(char *path); // @Note allocates memory! use string_free().
-extern inline int             file_print(char *path);
-extern inline int             file_printhex(char *path);
-extern inline void            file_write(char *path, char *data); // @Warning deprecated
-extern inline long long int   file_create(char *path, long long int size, unsigned char *data);
-extern inline long long int   file_load_create(char *dst, btrC_Rawbytes *bytes, char *src);
-extern inline bool            file_copy(char *dst, char *src);
-extern inline bool            file_copy_many(char *base, char **srcs);
-extern inline long long int   file_append(char *path, long long int size, char *data);
-extern inline long long int   file_size(char *path);
+extern inline void          mkdir_check(char *dir);
+extern inline void          mkdirs(char **dirs);
+extern inline bool          changedir(char *dir);
+extern inline btrC_Rawbytes file_bytes(char *path); // @Note allocates memory! use bytes_free().
+extern inline btrC_String   file_string(char *path); // @Note allocates memory! use string_free().
+extern inline int           file_print(char *path);
+extern inline int           file_printhex(char *path);
+extern inline void          file_write(char *path, char *data); // @Warning deprecated
+extern inline long long int file_create(char *path, long long int size, unsigned char *data);
+extern inline long long int file_load_create(char *dst, btrC_Rawbytes *bytes, char *src);
+extern inline bool          file_copy(char *dst, char *src);
+extern inline bool          file_copy_many(char *base, char **srcs);
+extern inline long long int file_append(char *path, long long int size, char *data);
+extern inline long long int file_size(char *path);
 /////////////////////////////////////////////////////
 //
 // -system
 //
 #ifndef _WIN32
 extern inline void catenv(char *env, char *new);
-extern inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3);
-extern inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4);
 #endif // _WIN32
 /////////////////////////////////////////////////////
 //
@@ -333,7 +334,7 @@ extern inline double f64sign(double n)
 {
   long int ln = 0;
 
-  ln = *(long int*)&n;
+  ln = *(long int *)&n;
 
   return (double) ((!!ln) | (ln >> 63)); 
 }
@@ -347,24 +348,34 @@ extern inline float f32sign(float n)
   return (float) ((!!in) | (in >> 31));
 }
 
-extern inline long int i64sign(long int n)
+extern inline float f32abs(float n)
+{
+  union { float f; u32 i; } u = {0};
+
+  u.f = n;
+  u.i &= 0x7fffffff;
+
+  return *(float *)&u.f;
+}
+
+extern inline long int s64sign(long int n)
 {
   return ((!!n) | (n >> 63));
 }
 
-extern inline int i32sign(int n)
+extern inline int s32sign(int n)
 {
   return ((!!n) | (n >> 31));
 }
 
-extern inline int i32abs(int n)
+extern inline int s32abs(int n)
 {
   int const mask = (n >> sizeof(int)) * 8 - 1;
 
   return (n + mask) ^ mask;
 }
 
-extern inline void i32swap(int *n, int *m)
+extern inline void s32swap(int *n, int *m)
 {
   *n ^= (*m);
   *m ^= (*n);
@@ -373,7 +384,7 @@ extern inline void i32swap(int *n, int *m)
   return;
 }
 
-extern inline bool i32pwr2(int n)
+extern inline bool s32pwr2(int n)
 {
   return (n & (n - 1)) == 0;
 }
@@ -1080,20 +1091,6 @@ extern inline void catenv(char *env, char *new)
 
   setenv(env, result, 1);
 }
-
-extern inline long btrC_syscall4(long reg0, long reg1, long reg2, long reg3)
-{
-  unsigned long ret = 0;
-  __btrC_syscall4(ret, reg0, reg1, reg2, reg3);
-  return ret;
-}
-
-extern inline long btrC_syscall5(long reg0, long reg1, long reg2, long reg3, long reg4)
-{
-  unsigned long ret = 0;
-  __btrC_syscall5(ret, reg0, reg1, reg2, reg3, reg4);
-  return ret;
-}
 #endif // _WIN32
 /////////////////////////////////////////////////////
 //
@@ -1267,12 +1264,20 @@ extern inline int cmd_run_daemon(char *cmd[])
 
   printf("\n");
 
+  changedir("/");
+
+  rc = daemon(0, 0);
+
+  if (rc)
+  { BETTER_CERROR("betterC", "Failed: daemon did not start");
+    exit(1); }
+
   pid = fork();
 
   if (pid == 0)
   {
     if (execv(*cmd, cmd + 1) < 0)
-    { BETTER_CERROR("betterC", "Failed to start process!");
+    { BETTER_CERROR("betterC", "Failed: process did not start");
       exit(1); }
   }
 
@@ -1333,7 +1338,7 @@ extern inline long long int net_tcp_recv(int sockfd, char *msg, long int size)
   return recv(sockfd, msg, size, 0);
 }
 
-static inline int net_split_host_path(char *url, char host[], char urlpath[])
+static inline bool net_split_host_path(char *url, char host[], char urlpath[])
 {
   char *host_begin    = NULL;
   char *urlpath_begin = NULL;

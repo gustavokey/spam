@@ -90,6 +90,7 @@ s32 main(s32 argc, s8 **argv)
   s8*   flag                  = NULL;
   s8**  packages              = NULL;
   s8*   pathbase              = NULL;
+  s8*   instructions_src      = NULL;
   btrC_String packagespath    = {0};
   btrC_String instructions    = {0};
   s8 filepath[FILEPATH_BUFFER + NAME_BUFFER] = {0};
@@ -133,8 +134,20 @@ s32 main(s32 argc, s8 **argv)
     } break;
 
     case OPTION_SYNC: {
-      pathbase = fmt("%s/"SPAM_PATH, getenv("HOME"));
-      file_copy_many(pathbase, (s8 *[]) { "src/instructions.h", NULL });
+      ++argv;
+
+      instructions_src = *argv; // @Note explicitly say what argv is
+
+      if (!instructions_src)
+      {
+        SPAMERROR("spam", "invalid instructions header file");
+        rc = RC_INSTRUCTIONS_NULL;
+        break;
+      }
+
+      pathbase = fmt("%s/"SPAM_PATH"/instructions.h", getenv("HOME"));
+
+      file_copy(pathbase, instructions_src);
     } break;
 
     case OPTION_ASK: {

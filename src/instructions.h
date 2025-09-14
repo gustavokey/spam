@@ -22,6 +22,12 @@
   "~src" \
   ">> /usr/bin/make make -j12 GLFW_LINUX_ENABLE_WAYLAND=TRUE GLFW_LINUX_ENABLE_X11=FALSE PLATFORM=PLATFORM_DESKTOP"
 
+#define PACKAGE_SDL() \
+  "^dev-games/libsdl https://github.com/libsdl-org/SDL/releases/download/release-3.2.22/SDL3-3.2.22.tar.gz" \
+  "@build" \
+  ">> /usr/bin/cmake cmake .." \
+  ">> /usr/bin/make make -j12"
+
 #define PACKAGE_CURL() \
   "^dev-libs/curl https://curl.se/download/curl-8.14.1.tar.gz" \
   ">> /bin/sh sh -c './configure --with-openssl --without-brotli --without-libidn2 --without-zstd --without-librtmp --without-winidn --without-apple-idn --without-msh3 --without-libuv --without-zsh-functions-dir --without-fish-functions-dir'" \
@@ -88,6 +94,7 @@
   "^dev-libs/nghttp3 https://github.com/ngtcp2/nghttp3/releases/download/v1.11.0/nghttp3-1.11.0.tar.gz" \
   ">> /bin/sh sh -c ./configure" \
   ">> /usr/bin/make make -j12"
+
 
 #define PACKAGE_SPAM() \
   "^dev-system/spam https://codeberg.org/m4ya/spam.git" \

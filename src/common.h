@@ -21,6 +21,6 @@
 #define NAME_BUFFER       32
 #define SPAM_PATH         ".local/share/spam"
 #define PACKAGES_PATH     SPAM_PATH"/packages"
-#define INSTRUCTIONS_PATH SPAM_PATH"/src/instructions.h"
+#define INSTRUCTIONS_PATH SPAM_PATH"/instructions.h"
 
 #endif // CONFIG_H_INCLUDED
