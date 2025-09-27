@@ -16,7 +16,8 @@
 
 /////////////////////////////////////////////////////
 //
-// @Note betterC functions and macros
+// @Note useful betterC functions
+//   (string concat, log trace, colored output, etc...)
 //
 #ifndef _BETTER_C_H
 #include <unistd.h>
@@ -119,19 +120,21 @@ extern inline long int strcindex(char *s, char c)
 #define PORT              443
 #define CERTIFICATES_PATH "/etc/ssl/certs"
 
-enum EnumFileTypes {
+enum
+{
   FILETYPE_IMAGE_PNG,
   FILETYPE_IMAGE_JPG,
   FILETYPE_IMAGE_JPEG,
   FILETYPE_IMAGE_WEBP,
-  FILETYPE_AUDIO,
+  FILETYPE_AUDIO_MPEG,
   FILETYPE_DOCUMENT,
   FILETYPE_UNKNOW,
 
   FILETYPE_COUNT = FILETYPE_UNKNOW + 1,
 };
 
-enum HTTPS_Errors {
+enum
+{
   ERROR_HTTPS_ARGS           = -1,
   ERROR_HTTPS_FILE           = -2,
   ERROR_HTTPS_MEMORY         = -3,
@@ -142,29 +145,29 @@ enum HTTPS_Errors {
 };
 
 static const char *StringFileTypes[] = {
-  [FILETYPE_IMAGE_PNG]  = "FILETYPE_IMAGE_PNG",
-  [FILETYPE_IMAGE_JPG]  = "FILETYPE_IMAGE_JPG",
-  [FILETYPE_IMAGE_JPEG] = "FILETYPE_IMAGE_JPEG",
-  [FILETYPE_IMAGE_WEBP] = "FILETYPE_IMAGE_WEBP",
-  [FILETYPE_AUDIO]      = "FILETYPE_AUDIO",
-  [FILETYPE_DOCUMENT]   = "FILETYPE_DOCUMENT",
-  [FILETYPE_UNKNOW]     = "FILETYPE_UNKNOW",
+  [FILETYPE_IMAGE_PNG]  = "png",
+  [FILETYPE_IMAGE_JPG]  = "jpg",
+  [FILETYPE_IMAGE_JPEG] = "jpeg",
+  [FILETYPE_IMAGE_WEBP] = "webp",
+  [FILETYPE_AUDIO_MPEG] = "mpeg",
+  [FILETYPE_DOCUMENT]   = "document",
+  [FILETYPE_UNKNOW]     = "unknow",
 };
 
 /////////////////////////////////////////////////////
 //
 // -functions
 // 
-static inline char*  https_error_string_ssl(void);
-static inline bool https_reconnect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host);
-static inline int  https_reconnect_over_tcp(int sockfd, char *ip, int port);
-static inline int  https_header_content_type(char response[]);
-static inline int  https_create_get_request(char request[], char host[], char urlpath[], char ip[]);
-static inline bool https_connect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host);
-static inline int  https_connect_over_tcp(char *ip, int port);
-static inline int  https_resolve_hostname(char *hostname , char *ip);
-static inline int  https_split_url_into_host_urlpath(char *url, char host[], char urlpath[]);
-extern inline int  https_download(char *url, char *path); // @Note returns filetype, you can use it like this: 'printf("Type of file downloaded: %s\n", StringFileTypes[ https_download() ])'
+static inline char* https_error_string_ssl(void);
+static inline bool  https_reconnect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host);
+static inline int   https_reconnect_over_tcp(int sockfd, char *ip, int port);
+static inline int   https_header_content_type(char response[]);
+static inline int   https_create_get_request(char request[], char host[], char urlpath[], char ip[]);
+static inline bool  https_connect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, char *host);
+static inline int   https_connect_over_tcp(char *ip, int port);
+static inline int   https_resolve_hostname(char *hostname , char *ip);
+static inline int   https_split_url_into_host_urlpath(char *url, char host[], char urlpath[]);
+extern inline int   https_download(char *url, char *path); // @Note returns filetype, you can use it like this: 'printf("Type of file downloaded: %s\n", StringFileTypes[ https_download() ])'
 
 #ifdef HTTPS_IMPLEMENTATION
 /////////////////////////////////////////////////////
@@ -200,57 +203,42 @@ static inline bool https_connect_over_ssl(int sockfd, SSL **ssl, SSL_CTX **ctx, 
 {
   int rc = 0;
 
-  OpenSSL_add_all_algorithms();
-  SSL_load_error_strings();
-
   *ctx = SSL_CTX_new(TLS_client_method());
-
   if (!*ctx)
   {
     BETTER_CERROR("https", "Failed: SSL_CTX_new() "STRING_COLOR(">>", RED)" %s", https_error_string_ssl());
     return false;
   }
-
   rc = SSL_CTX_load_verify_locations(*ctx, "/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/certs/");
-
   if (!rc)
   {
     BETTER_CERROR("https", "Failed: SSL_CTX_load_verify_locations() "STRING_COLOR(">>", RED)" %s", https_error_string_ssl());
     return false;
   }
-
   *ssl = SSL_new(*ctx);
-
   if (!*ssl)
   {
     BETTER_CERROR("https", "Failed: SSL_new() "STRING_COLOR(">>", RED)" %s", https_error_string_ssl());
     return false;
   }
-
   rc = SSL_set_fd(*ssl, sockfd);
-
   if (!rc)
   {
     BETTER_CERROR("https", "Failed: SSL_set_fd() "STRING_COLOR(">>", RED)" %s", https_error_string_ssl());
     return false;
   }
-
   rc = SSL_set_tlsext_host_name(*ssl, host);
-
   if (!rc)
   {
     BETTER_CERROR("https", "Failed: SSL_set_tlsext_host_name() "STRING_COLOR(">>", RED)" %s", https_error_string_ssl());
     return false;
   }
-
   rc = SSL_connect(*ssl);
-
   if (rc != 1)
   {
     BETTER_CERROR("https", "Failed: SSL_connect() "STRING_COLOR(">>", RED)" %s", https_error_string_ssl());
     return false;
   }
-
   return true;
 }
 
@@ -303,6 +291,11 @@ static inline int https_header_content_type(char response[])
   {
     strreplace(ptype, '\0', '\r');
     return FILETYPE_IMAGE_WEBP;
+  }
+  else if (strcmp(ptype, "audio/mpeg") == 0)
+  {
+    strreplace(ptype, '\0', '\r');
+    return FILETYPE_AUDIO_MPEG;
   }
   strreplace(ptype, '\0', '\r');
 
@@ -444,6 +437,10 @@ extern inline int https_download(char *url, char *path)
 
   BETTER_CLOG("https", "Upgrading to ssl connection...");
 
+  // @Debug useful errors
+  OpenSSL_add_all_algorithms();
+  SSL_load_error_strings();
+
   rc = https_connect_over_ssl(sockfd, &ssl, &ctx, host);
 
   if (!rc)
@@ -500,7 +497,6 @@ extern inline int https_download(char *url, char *path)
     if (*(message + i) == '\n')
     {
       // @Note handle redirection.
-      // @Improvement make this bulletproof.
       if ( *(message + i - 1) == '\r' &&
            *(message + i - 2) == '\n' &&
            *(message + i - 3) == '\r' )

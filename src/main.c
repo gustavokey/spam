@@ -140,7 +140,7 @@ s32 main(s32 argc, s8 **argv)
 
       if (!instructions_src)
       {
-        SPAMERROR("spam", "invalid instructions header file");
+        SPAMERROR("spam", "Failed: missing 'instruction.h' as argument or invalid");
         rc = RC_INSTRUCTIONS_NULL;
         break;
       }

@@ -981,6 +981,8 @@ extern inline bool file_copy(char *dst, char *src)
   if (!file.data)
     return false;
 
+  BETTER_CLOG("betterC", "Copy '%s' -> '%s'", src, dst);
+
   bytes_free(file);
 
   return true;

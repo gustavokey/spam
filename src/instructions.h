@@ -95,6 +95,17 @@
   ">> /bin/sh sh -c ./configure" \
   ">> /usr/bin/make make -j12"
 
+#define PACKAGE_ZATHURA() \
+  "^doc-viewer/zathura https://pwmt.org/projects/zathura/download/zathura-0.5.13.tar.xz" \
+  "@build" \
+  ">> /usr/bin/meson meson .." \
+  ">> /usr/bin/ninja ninja"
+
+#define PACKAGE_ZATHURA_CB() \
+  "^doc-viewer/zathura-cb https://pwmt.org/projects/zathura-cb/download/zathura-cb-0.1.11.tar.xz" \
+  "@build" \
+  ">> /usr/bin/meson meson .." \
+  ">> /usr/bin/ninja ninja"
 
 #define PACKAGE_SPAM() \
   "^dev-system/spam https://codeberg.org/m4ya/spam.git" \
