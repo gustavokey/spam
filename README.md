@@ -12,3 +12,15 @@ Build dependencies:
 
 Runtime dependencies:
   - (static)
+
+# Build
+
+```
+make
+```
+or
+```
+  gcc nob.c -o nob
+  ./nob
+```
+
