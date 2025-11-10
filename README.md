@@ -1,8 +1,8 @@
 # spam
+  This project aims to provide an alternative to current package managers. Spam is fast, small and easy to use.
 
-System's Package Manager
 
-Build dependencies:
+# Build dependencies:
   - libgit2
   - libssl
   - libcrypto
