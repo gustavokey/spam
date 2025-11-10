@@ -1,17 +1,14 @@
 # spam
+  This project aims to provide an alternative to current package managers. Spam is fast, minimal and easy to use.
 
-System's Package Manager
 
-Build dependencies:
+# Build dependencies:
   - libgit2
   - libssl
   - libcrypto
   - libarchive
   - liblzma
   - libacl
-
-Runtime dependencies:
-  - (static)
 
 # Build
 
@@ -24,3 +21,8 @@ gcc nob.c -o nob
 ./nob
 ```
 
+# Usage
+Once compiled, you will need to synchronize/create your repository located in your ```.local/spam``` directory. Simply run ```spam --sync src/instructions.h``` (point to your instructions.h) and it's done. To build, pick packages using ```spam -a [type/name ...]```.
+Now you can compile your projects as long you have the package name, url and it's build instructions.
+
+Spam comes with a few build instructions from popular projects such as Raylib. But the idea here is for the user to choose which one they would want to be available. Take a look inside 'instructions.h', and add yours to the list. Don't forget to synchronize it after.
