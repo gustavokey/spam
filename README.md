@@ -1,6 +1,5 @@
 ![logo](https://codeberg.org/m4ya/spam/raw/branch/main/assets/spam-logo.png)
-# spam
-  This project aims to provide an alternative to current package managers. Spam is fast and minimal.
+## This project aims to provide an alternative to current package managers. Spam is fast and minimal.
 
 
 # Build dependencies:
