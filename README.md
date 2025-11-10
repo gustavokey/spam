@@ -20,7 +20,7 @@ make
 ```
 or
 ```
-  gcc nob.c -o nob
-  ./nob
+gcc nob.c -o nob
+./nob
 ```
 
