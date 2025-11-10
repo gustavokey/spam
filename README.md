@@ -1,5 +1,5 @@
 # spam
-  This project aims to provide an alternative to current package managers. Spam is fast, small and easy to use.
+  This project aims to provide an alternative to current package managers. Spam is fast, minimal and easy to use.
 
 
 # Build dependencies:
