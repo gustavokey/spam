@@ -10,9 +10,6 @@
   - liblzma
   - libacl
 
-Runtime dependencies:
-  - (static)
-
 # Build
 
 ```
